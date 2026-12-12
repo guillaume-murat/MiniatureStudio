@@ -218,6 +218,7 @@ export const fr: Dict = {
       reframe: 'Recadrage',
       smooth: 'Lissage',
       heal: 'Lissage IA',
+      remove: 'Suppression',
       face: 'Visage corrigé',
       arrow: 'Flèche',
       sketch: 'Croquis',
@@ -501,6 +502,11 @@ export const fr: Dict = {
     done: 'Correcteur',
     context: 'Lisser (avec IA) : peignez largement autour de la zone à lisser, pour donner du contexte au modèle.',
   },
+  remove: {
+    button: 'Supprimer (avec IA)',
+    hint: 'Supprimer (avec IA) : retire tout ce qui est peint et reconstruit le fond derrière. Peignez l’objet en entier, ombre et reflet compris.',
+    done: 'Suppression',
+  },
   face: {
     button: 'Corriger visage (avec IA)',
     hint: 'Choisissez la personne : l’IA remplace le visage peint par le sien, d’après ses photos, en gardant l’expression et la lumière.',
@@ -514,6 +520,7 @@ export const fr: Dict = {
     region: 'Retouche de la zone en cours…',
     reframe: 'Recadrage en cours…',
     heal: 'Correction en cours…',
+    remove: 'Suppression en cours…',
     upscale: 'Amélioration des détails…',
     images: '{n} images',
   },

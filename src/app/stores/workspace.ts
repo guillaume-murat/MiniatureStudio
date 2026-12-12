@@ -14,6 +14,7 @@ import {
   buildOutpaintPrompt,
   buildRegionEditPrompt,
   buildHealPrompt,
+  buildRemovePrompt,
   buildUpscalePrompt,
   type ImageRole,
 } from '../lib/prompt';
@@ -65,7 +66,7 @@ export const MAX_PERSONAS = 5;
 export type ViewMode = PanelView;
 
 /** The kinds of image calls, each with its own model rule (`callParams`). */
-export type ImageCall = 'generate' | 'edit' | 'area' | 'heal' | 'face' | 'reframe' | 'upscale' | 'concept';
+export type ImageCall = 'generate' | 'edit' | 'area' | 'heal' | 'remove' | 'face' | 'reframe' | 'upscale' | 'concept';
 export { isMakingView };
 
 export interface Job {
@@ -79,7 +80,7 @@ export interface Job {
   /** What the error dialog shows for a failed job. */
   report?: ErrorReport;
   controller: AbortController;
-  /** The tool behind it (reframe, heal), for its label. The studio is locked while any job runs (BlockingJobOverlay). */
+  /** The tool behind it (reframe, heal, remove), for its label. The studio is locked while any job runs (BlockingJobOverlay). */
   action?: GenerationAction;
 }
 
@@ -181,7 +182,9 @@ interface WorkspaceState {
   edit: (instruction: string, opts?: { mask?: HTMLCanvasElement }) => Promise<Outcome<Generation>[]>;
   /** Healing brush: the painted area is repainted to erase seams and hard edges. */
   heal: () => Promise<Outcome<Generation> | null>;
-  /** « Corriger le visage »: the painted face becomes this person's, from their photos (Nano Banana Pro). */
+  /** « Supprimer (avec IA) »: what is painted goes away, the background behind it is rebuilt. */
+  remove: () => Promise<Outcome<Generation> | null>;
+  /** « Corriger le visage »: the painted face becomes this person's, from their photos. */
   fixFace: (personaId: string) => Promise<Outcome<Generation> | null>;
   /** A version copied as a new, independent thumbnail, shown at once. */
   duplicateVersion: (id: string) => Promise<Generation | null>;
@@ -859,8 +862,16 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       const mask = snapshotMask(maskCanvas);
       // Filled locally first: the model then only restores texture, it has no hole to invent into.
       const patched = await smoothRegion(source.blob, mask);
-      // Always Nano Banana 2, whatever the model chosen for generating.
       return regionEdit({ ...source, blob: patched }, mask, t('heal.done'), buildHealPrompt(promptLang()), apiKey, 'heal');
+    },
+
+    remove: async () => {
+      const source = selectedGeneration(get());
+      if (!source || !get().hasMask || !maskCanvas) return null;
+      const apiKey = checkKey();
+      if (!apiKey) return null;
+      // Sent as it is, not filled locally first as `heal` does: the model sees what to take away.
+      return regionEdit(source, snapshotMask(maskCanvas), t('remove.done'), buildRemovePrompt(promptLang()), apiKey, 'remove');
     },
 
     fixFace: async (personaId) => {
@@ -873,7 +884,6 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       const photos = personaImages([personaId]).slice(0, MAX_IMAGES - 2);
       const mask = snapshotMask(maskCanvas);
       const prompt = buildFaceFixPrompt(promptLang(), photos.map((p) => p.role));
-      // Always Nano Banana Pro, whatever the model chosen for generating: the most faithful to a face.
       return regionEdit(source, mask, t('face.done', { name: person.name }), prompt, apiKey, 'face', photos.map((p) => p.blob));
     },
 
@@ -1026,7 +1036,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         return {
           region: true,
           prompt: buildRegionEditPrompt(promptLang(), text, people.map((p) => p.role)),
-          // As `regionEdit` sends it: on Nano Banana.
+          // As `regionEdit` sends it.
           params: toolCallParams({ aspectRatio: source.params.aspectRatio }),
           images: [{ blob: source.blob, role: 'current' }, { blob: await highlightRegion(source.blob, mask), role: 'marked' }, ...sentPeople(people)],
         };

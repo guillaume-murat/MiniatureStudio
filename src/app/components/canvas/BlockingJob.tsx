@@ -11,7 +11,7 @@ export function runningJobs(jobs: Job[]): Job[] {
 }
 
 function busyLabel(job: Job): TKey {
-  if (job.action === 'reframe' || job.action === 'heal' || job.action === 'face') return `busy.${job.action}`;
+  if (job.action === 'reframe' || job.action === 'heal' || job.action === 'remove' || job.action === 'face') return `busy.${job.action}`;
   if (job.kind === 'generate' || job.kind === 'upscale' || job.kind === 'region') return `busy.${job.kind}`;
   return 'busy.edit';
 }

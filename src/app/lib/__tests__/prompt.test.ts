@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandWeightLine, buildEditPrompt, buildFaceFixPrompt, buildGenerationPrompt, buildHealPrompt, identityLine, buildOutpaintPrompt, buildRegionEditPrompt, buildUpscalePrompt, colorsLine, DEFAULT_PROMPT_OPTIONS, describeImages, formatLine, imagesHeader, marginLine, outputRatio, priorityLine, qualityLine, sceneLine, sketchLine, sketchRenderLine, textLine, titleLine, titlePreviewLine, titleZoneLine } from '../prompt';
+import { brandWeightLine, buildEditPrompt, buildFaceFixPrompt, buildGenerationPrompt, buildHealPrompt, identityLine, buildOutpaintPrompt, buildRegionEditPrompt, buildRemovePrompt, buildUpscalePrompt, colorsLine, DEFAULT_PROMPT_OPTIONS, describeImages, formatLine, imagesHeader, marginLine, outputRatio, priorityLine, qualityLine, sceneLine, sketchLine, sketchRenderLine, textLine, titleLine, titlePreviewLine, titleZoneLine } from '../prompt';
 
 const base = { lang: 'fr' as const, brief: 'Une développeuse sur Mars', aspectRatio: '16:9' as const, roles: [] };
 
@@ -321,5 +321,18 @@ describe('the prompts follow the interface language', () => {
 
   it('previews the missing title in that language', () => {
     expect(titlePreviewLine('en', ' ')).toContain('[video title]');
+  });
+});
+
+describe('buildRemovePrompt', () => {
+  it('asks to take away what is painted and rebuild the background, adding nothing', () => {
+    const fr = buildRemovePrompt('fr');
+    expect(fr).toContain('à l’intérieur de la zone marquée sur l’image 2 : retire tout ce qui s’y trouve, ombres et reflets compris');
+    expect(fr).toContain('reconstruis le fond');
+    expect(fr).toContain('N’ajoute aucun nouvel objet, personnage ni texte');
+    const en = buildRemovePrompt('en');
+    expect(en).toContain('inside the area marked on image 2: remove everything in it, shadows and reflections included');
+    expect(en).toContain('rebuild the background');
+    expect(en).toContain('Add no new object, character or text');
   });
 });

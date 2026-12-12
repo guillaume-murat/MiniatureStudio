@@ -46,6 +46,9 @@ _À éviter : prompt, qui désigne le texte complet envoyé au modèle._
 
 **Retouche de zone** (region edit) : une retouche limitée à une zone peinte. Le reste de l'image est conservé au pixel près.
 
+**Suppression** (removal) : une retouche de zone qui retire ce qui est peint et reconstruit le fond derrière.
+_À éviter : effacer, qui désigne la gomme._
+
 **Barre de retouche** (edit bar) : la barre flottante sous l'image. Elle réunit l'instruction, les outils, les suggestions, l'œil et l'envoi.
 _À éviter : barre de prompt, barre d'outils._
 

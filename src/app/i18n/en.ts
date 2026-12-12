@@ -216,6 +216,7 @@ export const en = {
       reframe: 'Reframe',
       smooth: 'Smoothing',
       heal: 'AI smoothing',
+      remove: 'Removal',
       face: 'Face fixed',
       arrow: 'Arrow',
       sketch: 'Sketch',
@@ -499,6 +500,11 @@ export const en = {
     done: 'Healing',
     context: 'Smooth (with AI): paint well around the area to smooth, to give the model some context.',
   },
+  remove: {
+    button: 'Remove (with AI)',
+    hint: 'Remove (with AI): takes away everything painted and rebuilds the background behind it. Paint the whole object, shadow and reflection included.',
+    done: 'Removal',
+  },
   face: {
     button: 'Fix face (with AI)',
     hint: 'Choose the person: the AI replaces the painted face with theirs, from their photos, keeping the expression and lighting.',
@@ -512,6 +518,7 @@ export const en = {
     region: 'Editing the area…',
     reframe: 'Reframing…',
     heal: 'Healing…',
+    remove: 'Removing…',
     upscale: 'Enhancing details…',
     images: '{n} images',
   },

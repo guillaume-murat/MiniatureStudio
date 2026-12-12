@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   Eraser,
+  ImageMinus,
   ImageIcon,
   ImagePlus,
   Library,
@@ -387,6 +388,11 @@ export function CanvasArea() {
         <AreaAction hint={<>{t('heal.hint')}<ModelNote call="heal" className="mt-1 text-background/70" /></>} ready={ws.hasMask}>
           <Button variant="outline" size="xs" disabled={busy || !ws.hasMask} onClick={() => ws.heal()}>
             <Bandage /> {t('heal.button')}
+          </Button>
+        </AreaAction>
+        <AreaAction hint={<>{t('remove.hint')}<ModelNote call="remove" className="mt-1 text-background/70" /></>} ready={ws.hasMask}>
+          <Button variant="outline" size="xs" disabled={busy || !ws.hasMask} onClick={() => ws.remove()}>
+            <ImageMinus /> {t('remove.button')}
           </Button>
         </AreaAction>
         <FaceFixSelect disabled={busy} />

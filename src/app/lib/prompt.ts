@@ -83,6 +83,7 @@ interface PromptCopy {
   outpaint: string[];
   upscale: string[];
   heal: string;
+  remove: string;
   region: (instruction: string) => string[];
 }
 
@@ -171,6 +172,7 @@ const COPY: Record<Lang, PromptCopy> = {
       'Rends-la seulement plus nette, avec des détails plus fins et plus propres et des contours précis, et supprime le flou, le bruit et les artefacts de compression. N’ajoute, ne supprime, ne déplace et ne restyle rien, et garde le format de l’image.',
     ],
     heal: 'cette zone a été raccommodée et paraît étalée. Restaure la texture, le grain, la lumière et la netteté naturels de ce qui l’entoure pour qu’elle se fonde de façon invisible. N’ajoute rien de nouveau : ni objet, ni forme, ni bord, ni ligne.',
+    remove: 'retire tout ce qui s’y trouve, ombres et reflets compris, et reconstruis le fond qui était caché derrière : prolonge les surfaces, les lignes et les motifs qui l’entourent, avec la même lumière, le même grain et la même netteté. N’ajoute aucun nouvel objet, personnage ni texte.',
     region: (instruction) => [
       'Modifie l’image 1 (la miniature). L’image 2 est la même miniature avec un calque magenta translucide qui indique seulement OÙ modifier : c’est un repère d’emplacement, pas un élément du visuel.',
       `Dans l’image 1, à l’intérieur de la zone marquée sur l’image 2 : ${instruction}`,
@@ -249,6 +251,7 @@ const COPY: Record<Lang, PromptCopy> = {
       'Only make it sharper, with finer, cleaner details and precise outlines, and remove blur, noise and compression artefacts. Add, remove, move and restyle nothing, and keep the image’s format.',
     ],
     heal: 'this area was patched and looks smeared. Restore the natural texture, grain, lighting and sharpness of its surroundings so that it blends in invisibly. Add nothing new: no object, shape, edge or line.',
+    remove: 'remove everything in it, shadows and reflections included, and rebuild the background that was hidden behind: continue the surfaces, lines and patterns around it, with the same lighting, grain and sharpness. Add no new object, character or text.',
     region: (instruction) => [
       'Edit image 1 (the thumbnail). Image 2 is the same thumbnail with a translucent magenta overlay that only shows WHERE to edit: it is a location guide, not part of the visual.',
       `In image 1, inside the area marked on image 2: ${instruction}`,
@@ -438,7 +441,11 @@ export function buildHealPrompt(lang: Lang): string {
   return buildRegionEditPrompt(lang, COPY[lang].heal);
 }
 
-/** `people`: the selected people, sent after the clean and the marked copies of the thumbnail. */
+/** « Supprimer (avec IA) »: what is painted goes away and the background behind it is rebuilt. */
+export function buildRemovePrompt(lang: Lang): string {
+  return buildRegionEditPrompt(lang, COPY[lang].remove);
+}
+
 /**
  * « Corriger le visage »: the face in the painted area becomes the person's of the
  * photos, sent after the thumbnail and its marked copy (images 3 and on).
@@ -448,6 +455,7 @@ export function buildFaceFixPrompt(lang: Lang, photos: ImageRole[]): string {
   return buildRegionEditPrompt(lang, COPY[lang].faceFix(lang === 'fr' ? ofName(who) : who), photos);
 }
 
+/** `people`: the selected people, sent after the clean and the marked copies of the thumbnail. */
 export function buildRegionEditPrompt(lang: Lang, instruction: string, people: ImageRole[] = []): string {
   const copy = COPY[lang];
   const lines = copy.region(instruction.trim());
