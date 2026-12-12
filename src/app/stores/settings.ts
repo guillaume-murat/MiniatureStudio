@@ -1,4 +1,4 @@
-import { firstAvailableModel, IMAGE_QUALITIES, isCustomModel, isGptImage, modelAvailable, resolvedResolution } from '../lib/models';
+import { DEFAULT_MODEL, IMAGE_QUALITIES, isCustomModel, isGptImage, modelAvailable, PROVIDERS, resolvedResolution, savedProvider } from '../lib/models';
 import { parseClosedPanels, type ClosedPanels } from '../lib/panels';
 import { create } from 'zustand';
 import { VERTEX_GCLOUD } from '../lib/providers';
@@ -40,7 +40,6 @@ interface SettingsState {
   apiKeyFor: (provider: Provider) => string;
 }
 
-const PROVIDERS: Provider[] = ['replicate', 'gemini', 'openrouter', 'mammouth', 'vertex', 'openai'];
 const PREFS_KEY = 'nt_prefs';
 const KEY_PREFIX = 'nt_key_';
 
@@ -80,10 +79,10 @@ function load() {
   const keyPersistence: KeyPersistence = prefs.keyPersistence === 'session' ? 'session' : 'local';
   const store = keyPersistence === 'session' ? session : local;
   return {
-    provider: (PROVIDERS.includes(prefs.provider) ? prefs.provider : 'replicate') as Provider,
+    provider: savedProvider(prefs.provider),
     keys: Object.fromEntries(PROVIDERS.map((p) => [p, safeGet(store, KEY_PREFIX + p) ?? ''])) as Record<Provider, string>,
     keyPersistence,
-    model: (['nano-banana-2', 'nano-banana-2-lite', 'gpt-image-2.5-sunburst', 'custom'].includes(prefs.model) ? prefs.model : 'nano-banana-pro') as ModelId,
+    model: (['nano-banana-2', 'nano-banana-2-lite', 'gpt-image-2.5-sunburst', 'custom'].includes(prefs.model) ? prefs.model : DEFAULT_MODEL) as ModelId,
     quality: (IMAGE_QUALITIES.includes(prefs.quality) ? prefs.quality : 'medium') as ImageQuality,
     customModels: Object.fromEntries(PROVIDERS.map((p) => [p, typeof prefs.customModels?.[p] === 'string' ? prefs.customModels[p] : ''])) as Record<Provider, string>,
     aspectRatio: outputRatio(prefs.aspectRatio),
@@ -116,8 +115,8 @@ export const useSettings = create<SettingsState>((set, get) => ({
   ...load(),
   set: (patch) => {
     set(patch);
-    // A provider that doesn't serve the chosen model (GPT Image off Replicate and OpenRouter): back to Nano Banana Pro.
-    if (!modelAvailable(get().model, get().provider)) set({ model: firstAvailableModel(get().provider) });
+    // A provider that doesn't serve the chosen model (GPT Image off Replicate and OpenRouter): back to the default one.
+    if (!modelAvailable(get().model, get().provider)) set({ model: DEFAULT_MODEL });
     persistPrefs(get());
     if ('keyPersistence' in patch) persistKeys(get());
   },

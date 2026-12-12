@@ -4,7 +4,7 @@ import { gptSize, isGptImage, textModelId } from './models';
 
 /**
  * Provider layer. Replicate has no browser CORS support, so its calls go through
- * our local function; Gemini, OpenRouter and Mammouth support CORS and are called directly.
+ * our local function; Gemini and OpenRouter support CORS and are called directly.
  * Vertex AI needs an OAuth token from gcloud, so it goes through the local helper
  * (`local/vertex.ts`, served by `npm run dev` and the macOS app).
  */
@@ -44,29 +44,6 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 /** OpenRouter's image route, the one GPT Image is served on. */
 const OPENROUTER_IMAGES_URL = 'https://openrouter.ai/api/v1/images';
 const OPENROUTER_GPT_IMAGE = 'openai/gpt-image-2.5-sunburst';
-
-// Mammouth speaks the same OpenAI-style dialect as OpenRouter, images included.
-const MAMMOUTH_IMAGE_MODELS: Partial<Record<ModelId, string>> = {
-  'nano-banana-pro': 'gemini-3-pro-image-preview',
-  'nano-banana-2': 'gemini-3.1-flash-image-preview',
-  'nano-banana-2-lite': 'gemini-3.1-flash-lite-image',
-};
-const MAMMOUTH_TEXT_MODEL = textModelId('mammouth');
-const MAMMOUTH_URL = 'https://api.mammouth.ai/v1/chat/completions';
-
-/** OpenAI-compatible providers: endpoint and models. */
-// OpenAI: images through its Images API (`openaiImage`), text through the same chat completions as OpenRouter.
-const OPENAI_BASE = 'https://api.openai.com/v1';
-const OPENAI_IMAGE_MODELS: Partial<Record<ModelId, string>> = { 'gpt-image-2.5-sunburst': 'gpt-image-2.5-sunburst' };
-/** Fast and cheap, for the concepts and the ranking (OpenAI price list, November 2026). */
-const OPENAI_TEXT_MODEL = textModelId('openai');
-
-type ChatProvider = Extract<Provider, 'openrouter' | 'mammouth' | 'openai'>;
-const CHAT_PROVIDERS: Record<ChatProvider, { url: string; image: Partial<Record<ModelId, string>>; text: string }> = {
-  openrouter: { url: OPENROUTER_URL, image: OPENROUTER_IMAGE_MODELS, text: OPENROUTER_TEXT_MODEL },
-  mammouth: { url: MAMMOUTH_URL, image: MAMMOUTH_IMAGE_MODELS, text: MAMMOUTH_TEXT_MODEL },
-  openai: { url: `${OPENAI_BASE}/chat/completions`, image: {}, text: OPENAI_TEXT_MODEL },
-};
 
 /**
  * Hard ceiling for one call to a model, image or text: past it the call is stopped (and
@@ -360,7 +337,7 @@ async function geminiText(req: TextRequest, signal: AbortSignal): Promise<string
   return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
 }
 
-// ─── OpenRouter & Mammouth ───────────────────────────────
+// ─── OpenRouter ──────────────────────────────────────────
 // OpenAI-compatible chat completions. Port of the v1 contribution by @przxmus (PR #4).
 
 type OpenRouterContent = Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }>;
@@ -376,25 +353,28 @@ function openRouterContent(prompt: string, images: string[] = []): OpenRouterCon
   return [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url' as const, image_url: { url } }))];
 }
 
+function openRouterHeaders(apiKey: string): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+    // App attribution on openrouter.ai (optional headers).
+    'HTTP-Referer': location.origin,
+    'X-Title': 'Miniature Studio',
+  };
+}
+
 async function openRouterCall(
-  provider: ChatProvider,
   body: unknown,
   apiKey: string,
   signal: AbortSignal,
 ): Promise<OpenRouterResponse> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
-  if (provider === 'openrouter') {
-    // App attribution on openrouter.ai (optional headers).
-    headers['HTTP-Referer'] = location.origin;
-    headers['X-Title'] = 'Miniature Studio';
-  }
-  const res = await fetch(CHAT_PROVIDERS[provider].url, { method: 'POST', headers, body: JSON.stringify(body), signal });
-  if (!res.ok) throw await readError(res, provider);
+  const res = await fetch(OPENROUTER_URL, { method: 'POST', headers: openRouterHeaders(apiKey), body: JSON.stringify(body), signal });
+  if (!res.ok) throw await readError(res, 'openrouter');
   const data: OpenRouterResponse = await res.json();
   // Upstream failures can come back as 200 with an error object.
   if (data.error) {
     const status = typeof data.error.code === 'number' ? data.error.code : 500;
-    throw new ProviderError(data.error.message || `${provider} error`, status, data, provider);
+    throw new ProviderError(data.error.message || 'openrouter error', status, data, 'openrouter');
   }
   return data;
 }
@@ -428,7 +408,7 @@ async function openRouterGptImage(req: ImageRequest, signal: AbortSignal): Promi
   try {
     const res = await fetch(OPENROUTER_IMAGES_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${req.apiKey}`, 'HTTP-Referer': location.origin, 'X-Title': 'Miniature Studio' },
+      headers: openRouterHeaders(req.apiKey),
       body: JSON.stringify({
         model: OPENROUTER_GPT_IMAGE,
         prompt: req.prompt,
@@ -453,18 +433,13 @@ async function openRouterGptImage(req: ImageRequest, signal: AbortSignal): Promi
 }
 
 async function openRouterImage(req: ImageRequest, signal: AbortSignal): Promise<Blob> {
-  const provider = req.params.provider as ChatProvider;
-  if (isGptImage(req.params.model)) {
-    if (provider !== 'openrouter') throw unavailable(req.params.model, provider);
-    return openRouterGptImage(req, signal);
-  }
+  if (isGptImage(req.params.model)) return openRouterGptImage(req, signal);
   const started = Date.now();
   const tick = req.onProgress ? setInterval(() => req.onProgress?.(Date.now() - started), 500) : undefined;
   try {
     const data = await openRouterCall(
-      provider,
       {
-        model: imageModelId(req.params, CHAT_PROVIDERS[provider].image),
+        model: imageModelId(req.params, OPENROUTER_IMAGE_MODELS),
         messages: [{ role: 'user', content: openRouterContent(req.prompt, req.images) }],
         modalities: ['image', 'text'],
         image_config: { aspect_ratio: req.params.aspectRatio, image_size: req.params.resolution },
@@ -475,7 +450,7 @@ async function openRouterImage(req: ImageRequest, signal: AbortSignal): Promise<
     const choice = data.choices?.[0];
     const url = choice?.message?.images?.find((i) => i.image_url?.url)?.image_url?.url;
     if (!url) {
-      throw new ProviderError(`${provider} returned no image (${choice?.finish_reason || 'NO_IMAGE'})`, 422, data, provider);
+      throw new ProviderError(`openrouter returned no image (${choice?.finish_reason || 'NO_IMAGE'})`, 422, data, 'openrouter');
     }
     return url.startsWith('data:') ? dataUrlToBlob(url) : fetchBlob(url, signal);
   } finally {
@@ -484,77 +459,20 @@ async function openRouterImage(req: ImageRequest, signal: AbortSignal): Promise<
 }
 
 async function openRouterText(req: TextRequest, signal: AbortSignal): Promise<string> {
-  const provider = req.provider as ChatProvider;
   const data = await openRouterCall(
-    provider,
     {
-      model: CHAT_PROVIDERS[provider].text,
+      model: OPENROUTER_TEXT_MODEL,
       messages: [
         ...(req.system ? [{ role: 'system', content: req.system }] : []),
         { role: 'user', content: openRouterContent(req.prompt, req.images) },
       ],
-      // OpenAI's recent models only take their default temperature.
-      ...(provider === 'openai' ? {} : { temperature: 0.7 }),
+      temperature: 0.7,
       ...(req.json ? { response_format: { type: 'json_object' } } : {}),
     },
     req.apiKey,
     signal,
   );
   return data.choices?.[0]?.message?.content ?? '';
-}
-
-// ─── OpenAI ──────────────────────────────────────────────
-
-interface OpenAIImagesResponse {
-  data?: Array<{ b64_json?: string; url?: string }>;
-  output_format?: string;
-}
-
-/**
- * GPT Image on OpenAI's Images API: `generations` from the prompt alone, `edits` when images are
- * attached (references, people, the image being edited), sent as files. Exact size and quality.
- */
-async function openaiImage(req: ImageRequest, signal: AbortSignal): Promise<Blob> {
-  const { params } = req;
-  const model = imageModelId(params, OPENAI_IMAGE_MODELS);
-  const fields: Record<string, string> = {
-    model,
-    prompt: req.prompt,
-    size: gptSize(params.resolution, params.aspectRatio),
-    n: '1',
-    output_format: 'png',
-    ...(params.quality ? { quality: params.quality } : {}),
-  };
-  const headers = { Authorization: `Bearer ${req.apiKey}` };
-  const started = Date.now();
-  const tick = req.onProgress ? setInterval(() => req.onProgress?.(Date.now() - started), 500) : undefined;
-  try {
-    let res: Response;
-    if (req.images.length) {
-      const form = new FormData();
-      for (const [name, value] of Object.entries(fields)) form.append(name, value);
-      for (const [i, url] of req.images.entries()) {
-        const blob = await dataUrlToBlob(url);
-        form.append('image[]', blob, `image-${i + 1}.${blob.type.split('/')[1] || 'png'}`);
-      }
-      res = await fetch(`${OPENAI_BASE}/images/edits`, { method: 'POST', headers, body: form, signal });
-    } else {
-      res = await fetch(`${OPENAI_BASE}/images/generations`, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...fields, n: 1 }),
-        signal,
-      });
-    }
-    if (!res.ok) throw await readError(res, 'openai');
-    const data: OpenAIImagesResponse = await res.json();
-    const image = data.data?.[0];
-    if (image?.b64_json) return dataUrlToBlob(`data:image/${data.output_format || 'png'};base64,${image.b64_json}`);
-    if (image?.url) return fetchBlob(image.url, signal);
-    throw new ProviderError('openai returned no image', 422, data, 'openai');
-  } finally {
-    clearInterval(tick);
-  }
 }
 
 // ─── Public API ──────────────────────────────────────────
@@ -566,10 +484,7 @@ export async function generateImage(req: ImageRequest): Promise<Blob> {
     case 'vertex':
       return geminiImage(req, signal);
     case 'openrouter':
-    case 'mammouth':
       return openRouterImage(req, signal);
-    case 'openai':
-      return openaiImage(req, signal);
     default:
       return replicateImage(req, signal);
   }
@@ -582,8 +497,6 @@ export async function generateText(req: TextRequest): Promise<string> {
     case 'vertex':
       return geminiText(req, signal);
     case 'openrouter':
-    case 'mammouth':
-    case 'openai':
       return openRouterText(req, signal);
     default:
       return replicateText(req, signal);

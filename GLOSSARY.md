@@ -71,7 +71,7 @@ _À éviter : barre de prompt, barre d'outils._
 
 **Croquis** (sketch) : le dessin noir sur blanc de la vue Gribouillis, propre à chaque projet. Le modèle en suit la composition (placement, tailles, poses, cadrage), jamais le trait.
 
-**Fournisseur** (provider) : le service qui exécute les modèles avec la clé du créateur : Replicate, Google Gemini, OpenRouter, Mammouth ou Vertex AI.
+**Fournisseur** (provider) : le service qui exécute les modèles avec la clé du créateur : Replicate, Google Gemini, OpenRouter ou Vertex AI.
 
 ## Tester
 

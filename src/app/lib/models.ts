@@ -19,14 +19,18 @@ export function isGptImage(model: ModelId): boolean {
 }
 
 export function modelAvailable(model: ModelId, provider: Provider): boolean {
-  // OpenAI serves its own models only: GPT Image, or one of its ids typed by hand.
-  if (provider === 'openai') return isGptImage(model) || isCustomModel(model);
   return !isGptImage(model) || provider === 'replicate' || provider === 'openrouter';
 }
 
-/** What a provider falls back to when it doesn't serve the chosen model. */
-export function firstAvailableModel(provider: Provider): ModelId {
-  return provider === 'openai' ? GPT_IMAGE : 'nano-banana-pro';
+/** The model used until one is chosen, and when a provider doesn't serve the chosen one. */
+export const DEFAULT_MODEL: ModelId = 'nano-banana-pro';
+
+export const PROVIDERS: Provider[] = ['replicate', 'gemini', 'openrouter', 'vertex'];
+
+/** The provider saved in the settings; one the studio no longer offers goes back to Google Gemini. */
+export function savedProvider(saved: unknown): Provider {
+  if (saved === undefined) return 'replicate';
+  return PROVIDERS.find((p) => p === saved) ?? 'gemini';
 }
 
 /** Nano Banana's sizes at 16:9 (Gemini API documentation); 9:16 swaps them. */
@@ -53,7 +57,7 @@ export function gptSize(resolution: Resolution, ratio: OutputRatio): string {
  */
 export function resolutionsFor(model: ModelId, provider: Provider): Resolution[] {
   if (model === 'nano-banana-2-lite') return ['1K'];
-  if (isGptImage(model) || (isCustomModel(model) && provider === 'openai')) return provider === 'openrouter' ? [] : ['1K', '2K'];
+  if (isGptImage(model)) return provider === 'openrouter' ? [] : ['1K', '2K'];
   return ['1K', '2K', '4K'];
 }
 
@@ -104,9 +108,7 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
   replicate: 'Replicate',
   gemini: 'Google Gemini',
   openrouter: 'OpenRouter',
-  mammouth: 'Mammouth',
   vertex: 'Vertex AI',
-  openai: 'OpenAI',
 };
 
 const IMAGE_MODEL_NAMES: Record<Exclude<ModelId, 'custom'>, string> = {
@@ -122,8 +124,6 @@ const TEXT_MODEL_IDS: Record<Provider, string> = {
   gemini: 'gemini-3.8-flash',
   vertex: 'gemini-3.8-flash',
   openrouter: 'google/gemini-3.8-flash',
-  mammouth: 'gemini-3.8-flash',
-  openai: 'gpt-6-luna',
 };
 
 export function textModelId(provider: Provider): string {

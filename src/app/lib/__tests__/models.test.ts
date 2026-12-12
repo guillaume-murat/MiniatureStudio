@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CUSTOM_MODEL, modelNote, textModelId, textModelNote, firstAvailableModel, gptSize, isCustomModel, imagePrice, modelAvailable, outputSize, resolutionsFor, resolvedResolution } from '../models';
+import { CUSTOM_MODEL, modelNote, textModelId, textModelNote, gptSize, isCustomModel, imagePrice, modelAvailable, outputSize, resolutionsFor, resolvedResolution, savedProvider } from '../models';
 
 describe('image models', () => {
-  it('serves GPT Image 2.5 Sunburst on Replicate, OpenRouter and OpenAI only', () => {
-    expect(['replicate', 'gemini', 'openrouter', 'mammouth', 'vertex', 'openai'].filter((p) => modelAvailable('gpt-image-2.5-sunburst', p as never))).toEqual(['replicate', 'openrouter', 'openai']);
+  it('serves GPT Image 2.5 Sunburst on Replicate and OpenRouter only', () => {
+    expect((['replicate', 'gemini', 'openrouter', 'vertex'] as const).filter((p) => modelAvailable('gpt-image-2.5-sunburst', p))).toEqual(['replicate', 'openrouter']);
     expect(modelAvailable('nano-banana-pro', 'vertex')).toBe(true);
   });
 
@@ -48,28 +48,27 @@ describe('image models', () => {
 
   it('takes a model typed by hand, sent as Nano Banana would be, on every provider', () => {
     expect(isCustomModel(CUSTOM_MODEL)).toBe(true);
-    expect(['replicate', 'gemini', 'openrouter', 'mammouth', 'vertex'].every((p) => modelAvailable(CUSTOM_MODEL, p as never))).toBe(true);
+    expect((['replicate', 'gemini', 'openrouter', 'vertex'] as const).every((p) => modelAvailable(CUSTOM_MODEL, p))).toBe(true);
     expect(resolutionsFor(CUSTOM_MODEL, 'openrouter')).toEqual(['1K', '2K', '4K']);
     // Its price is unknown.
     expect(imagePrice(CUSTOM_MODEL, '1K', 'fr')).toBe('prix inconnu');
     expect(imagePrice(CUSTOM_MODEL, '1K', 'en')).toBe('unknown price');
   });
 
-  it('offers only GPT Image and a model typed by hand with OpenAI', () => {
-    expect(['nano-banana-pro', 'nano-banana-2', 'nano-banana-2-lite', 'gpt-image-2.5-sunburst', 'custom'].filter((m) => modelAvailable(m as never, 'openai'))).toEqual(['gpt-image-2.5-sunburst', 'custom']);
-    expect(firstAvailableModel('openai')).toBe('gpt-image-2.5-sunburst');
-    expect(firstAvailableModel('gemini')).toBe('nano-banana-pro');
-    expect(resolutionsFor('gpt-image-2.5-sunburst', 'openai')).toEqual(['1K', '2K']);
-    expect(resolutionsFor('custom', 'openai')).toEqual(['1K', '2K']);
+  it('goes back to Google Gemini when the saved provider is no longer served', () => {
+    expect(savedProvider('openai')).toBe('gemini');
+    expect(savedProvider('mammouth')).toBe('gemini');
+    expect(savedProvider('openrouter')).toBe('openrouter');
+    expect(savedProvider('vertex')).toBe('vertex');
+    // Nothing saved yet: a first use.
+    expect(savedProvider(undefined)).toBe('replicate');
   });
-
 
   it('names the model and provider a prompt goes to', () => {
     expect(modelNote({ model: 'nano-banana-2', provider: 'gemini' })).toBe('Nano Banana 2 · Google Gemini');
-    expect(modelNote({ model: 'gpt-image-2.5-sunburst', provider: 'openai', quality: 'low' })).toBe('GPT Image 2.5 Sunburst · OpenAI');
+    expect(modelNote({ model: 'gpt-image-2.5-sunburst', provider: 'replicate', quality: 'low' })).toBe('GPT Image 2.5 Sunburst · Replicate');
     expect(modelNote({ model: 'custom', provider: 'openrouter', customModel: 'black-forest-labs/flux-2-pro' })).toBe('black-forest-labs/flux-2-pro · OpenRouter');
     expect(textModelNote('vertex')).toBe('gemini-3.8-flash · Vertex AI');
-    expect(textModelNote('openai')).toBe('gpt-6-luna · OpenAI');
     expect(textModelId('replicate')).toBe('google/gemini-3-flash');
   });
 

@@ -12,18 +12,14 @@ const KEY_LINKS: Record<Provider, string> = {
   replicate: 'https://replicate.com/account/api-tokens',
   gemini: 'https://aistudio.google.com/apikey',
   openrouter: 'https://openrouter.ai/settings/keys',
-  mammouth: 'https://mammouth.ai/app/account/settings/api',
   vertex: 'https://console.cloud.google.com/vertex-ai',
-  openai: 'https://platform.openai.com/api-keys',
 };
 
 const KEY_PLACEHOLDERS: Record<Provider, string> = {
   replicate: 'r8_…',
   gemini: 'AIza…',
   openrouter: 'sk-or-…',
-  mammouth: 'sk-…',
   vertex: '',
-  openai: 'sk-…',
 };
 
 type VertexStatus = { ok: true; project: string; location: string } | { ok: false; error?: string } | null;
@@ -56,23 +52,17 @@ export function ProviderFields() {
     <>
       <Field label={t('settings.provider')}>
         <ToggleGroup type="single" variant="outline" spacing={1.5} className="w-full flex-wrap" value={s.provider} onValueChange={(v) => v && s.set({ provider: v as Provider })}>
-          <ToggleGroupItem value="replicate" className="h-auto min-h-9 min-w-0 flex-1 basis-[30%] leading-tight whitespace-normal">
+          <ToggleGroupItem value="replicate" className="h-auto min-h-9 min-w-0 flex-1 basis-[45%] leading-tight whitespace-normal">
             {t('settings.replicate')}
           </ToggleGroupItem>
-          <ToggleGroupItem value="gemini" className="h-auto min-h-9 min-w-0 flex-1 basis-[30%] leading-tight whitespace-normal">
+          <ToggleGroupItem value="gemini" className="h-auto min-h-9 min-w-0 flex-1 basis-[45%] leading-tight whitespace-normal">
             {t('settings.gemini')}
           </ToggleGroupItem>
-          <ToggleGroupItem value="openrouter" className="h-auto min-h-9 min-w-0 flex-1 basis-[30%] leading-tight whitespace-normal">
+          <ToggleGroupItem value="openrouter" className="h-auto min-h-9 min-w-0 flex-1 basis-[45%] leading-tight whitespace-normal">
             {t('settings.openrouter')}
           </ToggleGroupItem>
-          <ToggleGroupItem value="mammouth" className="h-auto min-h-9 min-w-0 flex-1 basis-[30%] leading-tight whitespace-normal">
-            {t('settings.mammouth')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="vertex" className="h-auto min-h-9 min-w-0 flex-1 basis-[30%] leading-tight whitespace-normal">
+          <ToggleGroupItem value="vertex" className="h-auto min-h-9 min-w-0 flex-1 basis-[45%] leading-tight whitespace-normal">
             {t('settings.vertex')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="openai" className="h-auto min-h-9 min-w-0 flex-1 basis-[30%] leading-tight whitespace-normal">
-            {t('settings.openai')}
           </ToggleGroupItem>
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">{t(`settings.${s.provider}Hint`)}</p>
