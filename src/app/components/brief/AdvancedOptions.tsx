@@ -3,7 +3,7 @@ import { Field, Section } from '../Section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { brandWeightLine, marginLine, priorityLine, qualityLine } from '../../lib/prompt';
-import { CUSTOM_MODEL, GPT_IMAGE, IMAGE_QUALITIES, isCustomModel, imagePrice, isGptImage, modelAvailable, outputSize, resolutionsFor, resolvedResolution } from '../../lib/models';
+import { CUSTOM_MODEL, DEFAULT_MODEL, GPT_IMAGE, IMAGE_QUALITIES, isCustomModel, imagePrice, isGptImage, modelAvailable, outputSize, resolutionsFor, resolvedResolution } from '../../lib/models';
 import { ProviderFields } from './ProviderFields';
 import { useSettings } from '../../stores/settings';
 import { useWorkspace } from '../../stores/workspace';
@@ -38,6 +38,7 @@ export function AdvancedOptions({ number }: { number: number }) {
   const resolution = resolvedResolution(model, provider, settings.resolution);
   const gpt = isGptImage(model);
   const models: Array<[ModelId, string, string]> = [
+    [DEFAULT_MODEL, t('brief.model3'), t('brief.model3Hint')],
     ['nano-banana-pro', t('brief.modelPro'), t('brief.modelProHint')],
     ['nano-banana-2', t('brief.model2'), t('brief.model2Hint')],
     [LITE, t('brief.modelLite'), t('brief.modelLiteHint')],
@@ -46,7 +47,7 @@ export function AdvancedOptions({ number }: { number: number }) {
   ];
   const custom = isCustomModel(model);
   const size = (r: Resolution) => {
-    const { width, height } = outputSize(r, aspectRatio);
+    const { width, height } = outputSize(model, r, aspectRatio);
     return `${width}×${height}`;
   };
   const set = (patch: PromptOptions) => setBrief({ options: { ...brief.options, ...patch } });

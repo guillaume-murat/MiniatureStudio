@@ -23,7 +23,7 @@ import { dimensions, highlightRegion, mergeWithMask, normaliseUpload, prepareRef
 import { errorLog, explainError, type JobContext, type JobStep } from '../lib/errors';
 import { smoothRegion } from '../lib/smooth';
 import { isMakingView, type View as PanelView } from '../lib/panels';
-import { resolvedResolution } from '../lib/models';
+import { DEFAULT_MODEL, resolvedResolution } from '../lib/models';
 import { addStroke, EMPTY_SKETCH, isEmptySketch, isSketch, sketchBlob, undoStroke, type Sketch, type SketchStroke } from '../lib/sketch';
 import { randomSeed } from '../lib/channel';
 import { newGeneration, type VersionInput, historyOf, isOlderVersion, versionsAfter } from '../lib/versions';
@@ -277,7 +277,7 @@ const DEFAULT_PROJECT_NAMES = new Set([translate('fr', 'topbar.untitled'), trans
 const EMPTY_BRIEF: Brief = { videoTitle: '', brief: '' };
 
 /** A new project's output settings. */
-const DEFAULT_OUTPUT: ProjectOutput = { model: 'nano-banana-pro', aspectRatio: '16:9', resolution: '1K', format: 'png', safety: 'block_only_high', count: 1 };
+const DEFAULT_OUTPUT: ProjectOutput = { model: DEFAULT_MODEL, aspectRatio: '16:9', resolution: '1K', format: 'png', safety: 'block_only_high', count: 1 };
 const OUTPUT_KEYS = ['model', 'aspectRatio', 'resolution', 'format', 'safety', 'count', 'quality'] as const;
 
 function currentOutput(): ProjectOutput {

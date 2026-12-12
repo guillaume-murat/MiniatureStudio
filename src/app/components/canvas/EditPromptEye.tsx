@@ -4,16 +4,7 @@ import { useBlobUrl } from '../../hooks/use-blob-url';
 import { useWorkspace, type EditPreview } from '../../stores/workspace';
 import { imagePrice, modelNote } from '../../lib/models';
 import { useSettings } from '../../stores/settings';
-import { useT, type TKey } from '../../i18n';
-import type { ModelId } from '../../lib/types';
-
-const MODEL_NAMES: Record<ModelId, TKey> = {
-  custom: 'brief.modelCustom',
-  'gpt-image-2.5-sunburst': 'brief.modelGpt',
-  'nano-banana-pro': 'brief.modelPro',
-  'nano-banana-2': 'brief.model2',
-  'nano-banana-2-lite': 'brief.modelLite',
-};
+import { useT } from '../../i18n';
 
 function SentImage({ blob, label, position }: { blob: Blob; label: string; position: number }) {
   const t = useT();

@@ -23,7 +23,13 @@ export function modelAvailable(model: ModelId, provider: Provider): boolean {
 }
 
 /** The model used until one is chosen, and when a provider doesn't serve the chosen one. */
-export const DEFAULT_MODEL: ModelId = 'nano-banana-pro';
+export const DEFAULT_MODEL: ModelId = 'nano-banana-3';
+export const IMAGE_MODELS: ModelId[] = [DEFAULT_MODEL, 'nano-banana-pro', 'nano-banana-2', 'nano-banana-2-lite', GPT_IMAGE, CUSTOM_MODEL];
+
+/** The model saved in the settings, or the default one when there is none or it is no longer offered. */
+export function savedModel(saved: unknown): ModelId {
+  return IMAGE_MODELS.find((m) => m === saved) ?? DEFAULT_MODEL;
+}
 
 export const PROVIDERS: Provider[] = ['replicate', 'gemini', 'openrouter', 'vertex'];
 
@@ -33,21 +39,27 @@ export function savedProvider(saved: unknown): Provider {
   return PROVIDERS.find((p) => p === saved) ?? 'gemini';
 }
 
-/** Nano Banana's sizes at 16:9 (Gemini API documentation); 9:16 swaps them. */
+/** Sizes at 16:9 (Gemini API documentation); 9:16 swaps them. */
+const NANO_BANANA_3_SIZES: Record<Resolution, { width: number; height: number }> = {
+  '1K': { width: 1344, height: 756 },
+  '2K': { width: 2720, height: 1530 },
+  '4K': { width: 5440, height: 3060 },
+};
+/** The earlier Nano Banana, and what GPT Image is asked for. */
 const SIZES: Record<Resolution, { width: number; height: number }> = {
   '1K': { width: 1376, height: 768 },
   '2K': { width: 2752, height: 1536 },
   '4K': { width: 5504, height: 3072 },
 };
 
-export function outputSize(resolution: Resolution, ratio: OutputRatio): { width: number; height: number } {
-  const { width, height } = SIZES[resolution];
+export function outputSize(model: ModelId, resolution: Resolution, ratio: OutputRatio): { width: number; height: number } {
+  const { width, height } = (model === 'nano-banana-3' ? NANO_BANANA_3_SIZES : SIZES)[resolution];
   return ratio === '9:16' ? { width: height, height: width } : { width, height };
 }
 
 /** The same size asked of GPT Image (« 1376x768 »): its edges are multiples of 16, none above 3840 px. */
 export function gptSize(resolution: Resolution, ratio: OutputRatio): string {
-  const { width, height } = outputSize(resolution, ratio);
+  const { width, height } = outputSize(GPT_IMAGE, resolution, ratio);
   return `${width}x${height}`;
 }
 
@@ -69,10 +81,11 @@ export function resolvedResolution(model: ModelId, provider: Provider, chosen: R
 }
 
 /**
- * Google's standard price per image, in dollars (Gemini API price list, checked in November 2026).
+ * Google's standard price per image, in dollars (Gemini API price list, checked in December 2026).
  * Indicative with the other providers. Lite only exists in 1K.
  */
 const NANO_BANANA_PRICES: Record<Exclude<ModelId, 'gpt-image-2.5-sunburst' | 'custom'>, Partial<Record<Resolution, number>>> = {
+  'nano-banana-3': { '1K': 0.034, '2K': 0.05, '4K': 0.113 },
   'nano-banana-pro': { '1K': 0.134, '2K': 0.134, '4K': 0.24 },
   'nano-banana-2': { '1K': 0.067, '2K': 0.101, '4K': 0.151 },
   'nano-banana-2-lite': { '1K': 0.034 },
@@ -94,7 +107,7 @@ function dollars(price: number, lang: 'en' | 'fr'): string {
 export function imagePrice(model: ModelId, resolution: Resolution | null, lang: 'en' | 'fr', quality: ImageQuality = 'medium'): string {
   if (isCustomModel(model)) return lang === 'fr' ? 'prix inconnu' : 'unknown price';
   if (isGptImage(model)) {
-    const { width, height } = resolution ? outputSize(resolution, '16:9') : { width: 1536, height: 1024 };
+    const { width, height } = resolution ? outputSize(model, resolution, '16:9') : { width: 1536, height: 1024 };
     const price = Math.round(GPT_PRICES_1536x1024[quality] * ((width * height) / GPT_REFERENCE_AREA) * 1000) / 1000;
     return `≈ ${dollars(price, lang)}`;
   }
@@ -112,6 +125,7 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
 };
 
 const IMAGE_MODEL_NAMES: Record<Exclude<ModelId, 'custom'>, string> = {
+  'nano-banana-3': 'Nano Banana 3',
   'nano-banana-pro': 'Nano Banana Pro',
   'nano-banana-2': 'Nano Banana 2',
   'nano-banana-2-lite': 'Nano Banana 2 Lite',

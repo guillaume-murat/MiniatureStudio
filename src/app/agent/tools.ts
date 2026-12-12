@@ -191,7 +191,7 @@ export const handlers: Record<string, Handler> = {
 
   set_output: async (args) => {
     const patch = {
-      model: oneOf<ModelId>(args, 'model', ['nano-banana-pro', 'nano-banana-2', 'nano-banana-2-lite']),
+      model: oneOf<ModelId>(args, 'model', ['nano-banana-3', 'nano-banana-pro', 'nano-banana-2', 'nano-banana-2-lite']),
       aspectRatio: oneOf<OutputRatio>(args, 'aspectRatio', ['16:9', '9:16']),
       resolution: oneOf<Resolution>(args, 'resolution', ['1K', '2K', '4K']),
       count: oneOf(args, 'count', [1, 2, 4] as const),

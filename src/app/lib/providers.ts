@@ -13,6 +13,7 @@ const PROXY_URL = '/functions/replicate-proxy?url=';
 
 const REPLICATE_IMAGE_MODELS: Partial<Record<ModelId, string>> = {
   'gpt-image-2.5-sunburst': 'openai/gpt-image-2.5-sunburst',
+  'nano-banana-3': 'google/nano-banana-3',
   'nano-banana-pro': 'google/nano-banana-pro',
   'nano-banana-2': 'google/nano-banana-2',
   'nano-banana-2-lite': 'google/nano-banana-2-lite',
@@ -22,6 +23,7 @@ const REPLICATE_TEXT_MODEL = textModelId('replicate');
 /** Google only serves Nano Banana (no GPT Image). */
 type NanoBanana = Exclude<ModelId, 'gpt-image-2.5-sunburst' | 'custom'>;
 const GEMINI_IMAGE_MODELS: Record<NanoBanana, string> = {
+  'nano-banana-3': 'gemini-nano-banana-3',
   'nano-banana-pro': 'gemini-3-pro-image',
   'nano-banana-2': 'gemini-3.1-flash-image',
   'nano-banana-2-lite': 'gemini-3.1-flash-lite-image',
@@ -35,6 +37,7 @@ const VERTEX_BASE = '/vertex/models';
 export const VERTEX_GCLOUD = 'gcloud';
 
 const OPENROUTER_IMAGE_MODELS: Partial<Record<ModelId, string>> = {
+  'nano-banana-3': 'google/gemini-nano-banana-3',
   'nano-banana-pro': 'google/gemini-3-pro-image',
   'nano-banana-2': 'google/gemini-3.1-flash-image',
   'nano-banana-2-lite': 'google/gemini-3.1-flash-lite-image',
@@ -182,7 +185,7 @@ async function replicateRun(
   return prediction;
 }
 
-/** Not served by this provider (the settings switch back to Nano Banana Pro; this is the safety net). */
+/** Not served by this provider (the settings switch back to the default model; this is the safety net). */
 function unavailable(model: ModelId, provider: Provider): ProviderError {
   return new ProviderError(`${model} is not available with ${provider}`, 400, null, provider);
 }

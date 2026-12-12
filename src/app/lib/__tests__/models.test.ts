@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUSTOM_MODEL, modelNote, textModelId, textModelNote, gptSize, isCustomModel, imagePrice, modelAvailable, outputSize, resolutionsFor, resolvedResolution, savedProvider } from '../models';
+import { CUSTOM_MODEL, modelNote, textModelId, textModelNote, gptSize, isCustomModel, imagePrice, modelAvailable, outputSize, resolutionsFor, resolvedResolution, savedModel, savedProvider } from '../models';
 
 describe('image models', () => {
   it('serves GPT Image 2.5 Sunburst on Replicate and OpenRouter only', () => {
@@ -7,23 +7,39 @@ describe('image models', () => {
     expect(modelAvailable('nano-banana-pro', 'vertex')).toBe(true);
   });
 
-  it('gives the sizes Nano Banana produces, in both formats', () => {
-    expect(outputSize('1K', '16:9')).toEqual({ width: 1376, height: 768 });
-    expect(outputSize('2K', '16:9')).toEqual({ width: 2752, height: 1536 });
-    expect(outputSize('4K', '16:9')).toEqual({ width: 5504, height: 3072 });
-    expect(outputSize('1K', '9:16')).toEqual({ width: 768, height: 1376 });
+  it('uses Nano Banana 3 until another model is chosen, on every provider', () => {
+    expect(savedModel(undefined)).toBe('nano-banana-3');
+    expect(savedModel('a-model-no-longer-offered')).toBe('nano-banana-3');
+    expect(savedModel('nano-banana-pro')).toBe('nano-banana-pro');
+    expect((['replicate', 'gemini', 'openrouter', 'vertex'] as const).every((p) => modelAvailable('nano-banana-3', p))).toBe(true);
+    expect(modelNote({ model: 'nano-banana-3', provider: 'vertex' })).toBe('Nano Banana 3 · Vertex AI');
+  });
+
+  it('gives the sizes of Nano Banana 3, in both formats (Gemini API documentation)', () => {
+    expect(outputSize('nano-banana-3', '1K', '16:9')).toEqual({ width: 1344, height: 756 });
+    expect(outputSize('nano-banana-3', '2K', '16:9')).toEqual({ width: 2720, height: 1530 });
+    expect(outputSize('nano-banana-3', '4K', '16:9')).toEqual({ width: 5440, height: 3060 });
+    expect(outputSize('nano-banana-3', '1K', '9:16')).toEqual({ width: 756, height: 1344 });
+    expect(resolutionsFor('nano-banana-3', 'gemini')).toEqual(['1K', '2K', '4K']);
+  });
+
+  it('gives the sizes the earlier Nano Banana produce, in both formats', () => {
+    expect(outputSize('nano-banana-pro', '1K', '16:9')).toEqual({ width: 1376, height: 768 });
+    expect(outputSize('nano-banana-pro', '2K', '16:9')).toEqual({ width: 2752, height: 1536 });
+    expect(outputSize('nano-banana-pro', '4K', '16:9')).toEqual({ width: 5504, height: 3072 });
+    expect(outputSize('nano-banana-pro', '1K', '9:16')).toEqual({ width: 768, height: 1376 });
   });
 
   it('asks GPT Image for the same sizes, within its limits (edges multiple of 16, at most 3840 px)', () => {
     for (const r of ['1K', '2K'] as const)
       for (const ratio of ['16:9', '9:16'] as const) {
-        const { width, height } = outputSize(r, ratio);
+        const { width, height } = outputSize('nano-banana-pro', r, ratio);
         expect(width % 16).toBe(0);
         expect(height % 16).toBe(0);
         expect(Math.max(width, height)).toBeLessThanOrEqual(3840);
         expect(gptSize(r, ratio)).toBe(`${width}x${height}`);
       }
-    expect(Math.max(outputSize('4K', '16:9').width)).toBeGreaterThan(3840);
+    expect(Math.max(outputSize('nano-banana-pro', '4K', '16:9').width)).toBeGreaterThan(3840);
   });
 
   it('offers the resolutions each model reaches', () => {

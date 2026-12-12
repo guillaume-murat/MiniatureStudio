@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, IMAGE_QUALITIES, isCustomModel, isGptImage, modelAvailable, PROVIDERS, resolvedResolution, savedProvider } from '../lib/models';
+import { DEFAULT_MODEL, IMAGE_QUALITIES, isCustomModel, isGptImage, modelAvailable, PROVIDERS, resolvedResolution, savedModel, savedProvider } from '../lib/models';
 import { parseClosedPanels, type ClosedPanels } from '../lib/panels';
 import { create } from 'zustand';
 import { VERTEX_GCLOUD } from '../lib/providers';
@@ -82,7 +82,7 @@ function load() {
     provider: savedProvider(prefs.provider),
     keys: Object.fromEntries(PROVIDERS.map((p) => [p, safeGet(store, KEY_PREFIX + p) ?? ''])) as Record<Provider, string>,
     keyPersistence,
-    model: (['nano-banana-2', 'nano-banana-2-lite', 'gpt-image-2.5-sunburst', 'custom'].includes(prefs.model) ? prefs.model : DEFAULT_MODEL) as ModelId,
+    model: savedModel(prefs.model),
     quality: (IMAGE_QUALITIES.includes(prefs.quality) ? prefs.quality : 'medium') as ImageQuality,
     customModels: Object.fromEntries(PROVIDERS.map((p) => [p, typeof prefs.customModels?.[p] === 'string' ? prefs.customModels[p] : ''])) as Record<Provider, string>,
     aspectRatio: outputRatio(prefs.aspectRatio),
