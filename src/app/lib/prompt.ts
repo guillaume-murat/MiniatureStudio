@@ -1,7 +1,7 @@
 import type { Lang, OutputRatio, PromptOptions, ReferenceUse, ResolvedPromptOptions, TitleZone } from './types';
 
 /**
- * Prompt construction for Nano Banana Pro / Nano Banana 2.
+ * Prompt construction for Nano Banana.
  *
  * Follows Google's prompting guidance for these models:
  * - natural-language brief, not keyword lists ("tag soup");

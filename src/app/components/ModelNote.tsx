@@ -5,7 +5,7 @@ import { useT } from '../i18n';
 import { cn } from '../lib/utils';
 
 /**
- * Where a prompt goes, in small: « Envoyé à Nano Banana 2 · Google Gemini ». `call` names an image
+ * Where a prompt goes, in small: « Envoyé à Nano Banana 3 · Google Gemini ». `call` names an image
  * call (the store's `callParams` gives the model it is really sent with), `text` the text model
  * of the concept assistant and the ranking.
  */
