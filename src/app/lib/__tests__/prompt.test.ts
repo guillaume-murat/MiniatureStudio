@@ -46,12 +46,19 @@ describe('photos of a person', () => {
 });
 
 describe('buildFaceFixPrompt', () => {
-  it('replaces the face in the marked area with the person of the photos sent after it', () => {
-    const p = buildFaceFixPrompt('fr', [{ kind: 'persona', name: 'Inès' }, { kind: 'persona', name: 'Inès' }]);
-    expect(p).toContain('L’image 2 est la même miniature');
-    expect(p).toContain('remplace le visage par celui d’Inès (images 3–4)');
-    expect(p).toContain('Garde l’expression, l’orientation de la tête');
-    expect(p).toContain('- Images 3–4 : photos d’Inès');
+  const ines = { kind: 'persona', name: 'Inès', description: 'lunettes rondes' } as const;
+
+  it('draws the person of the photos where the face was blurred', () => {
+    const p = buildFaceFixPrompt('fr', [ines, ines]);
+    expect(p).toContain('un visage y a été flouté');
+    expect(p).toContain('le visage d’Inès (images 3–4)');
+    expect(p).toContain('viennent uniquement des photos');
+    expect(p).toContain('- Images 3–4 : photos d’Inès (lunettes rondes).');
+    expect(buildFaceFixPrompt('en', [ines])).toContain('the face of Inès (image 3)');
+  });
+
+  it('never asks to keep the former face, which the model then copied', () => {
+    expect(buildFaceFixPrompt('fr', [ines])).not.toContain('Respecte exactement le style environnant');
   });
 });
 

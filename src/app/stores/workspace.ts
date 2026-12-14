@@ -17,11 +17,13 @@ import {
   buildRemovePrompt,
   buildUpscalePrompt,
   type ImageRole,
+  type PersonaRole,
 } from '../lib/prompt';
 import { composeReframe, composeZoneReframe, isIdentity, isZone, type Point, type Reframe } from '../lib/reframe';
 import { useReframe } from './reframe';
 import { dimensions, highlightRegion, mergeWithMask, normaliseUpload, prepareReference } from '../lib/images';
 import { errorLog, explainError, type JobContext, type JobStep } from '../lib/errors';
+import { hideFace } from '../lib/faceFix';
 import { smoothRegion } from '../lib/smooth';
 import { isMakingView, type View as PanelView } from '../lib/panels';
 import { DEFAULT_MODEL, resolvedResolution } from '../lib/models';
@@ -357,7 +359,7 @@ export interface EditPreview {
 
 export const useWorkspace = create<WorkspaceState>((set, get) => {
   /** Personas selected for this brief → their ticked photos, in a stable order. */
-  function personaImages(ids = get().personaIds): Array<{ blob: Blob; role: ImageRole }> {
+  function personaImages(ids = get().personaIds): Array<{ blob: Blob; role: PersonaRole }> {
     const { personas } = get();
     return ids.flatMap((id) => {
       const p = personas.find((x) => x.id === id);
@@ -365,7 +367,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       // Only the ticked photos, in the person's order.
       return usedPhotos(p.photos).map((ph) => ({
         blob: ph.blob,
-        role: { kind: 'persona', name: p.name, description: p.description } as ImageRole,
+        role: { kind: 'persona', name: p.name, description: p.description },
       }));
     });
   }
@@ -880,11 +882,26 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       if (!source || !person || !get().hasMask || !maskCanvas) return null;
       const apiKey = checkKey();
       if (!apiKey) return null;
-      // The thumbnail and its marked copy come first.
-      const photos = personaImages([personaId]).slice(0, MAX_IMAGES - 2);
+      const photos = personaImages([personaId]);
+      if (!photos.length) {
+        toast.error(t('face.noPhoto', { name: person.name }));
+        return null;
+      }
       const mask = snapshotMask(maskCanvas);
-      const prompt = buildFaceFixPrompt(promptLang(), photos.map((p) => p.role));
-      return regionEdit(source, mask, t('face.done', { name: person.name }), prompt, apiKey, 'face', photos.map((p) => p.blob));
+      // The model must not see the former face: it would keep it.
+      const hidden = await hideFace(source.blob, mask);
+      return runJob({
+        kind: 'region',
+        action: 'face',
+        prompt: t('face.done', { name: person.name }),
+        fullPrompt: buildFaceFixPrompt(promptLang(), photos.map((p) => p.role)),
+        images: [hidden.closeUp, await highlightRegion(hidden.closeUp, hidden.mask), ...photos.map((p) => p.blob)],
+        params: toolCallParams({ aspectRatio: source.params.aspectRatio }),
+        parent: source,
+        apiKey,
+        finalize: async (edited) => mergeWithMask(source.blob, await hidden.place(edited), mask),
+        batch: { shown: false },
+      });
     },
 
     duplicateVersion: async (id) => {

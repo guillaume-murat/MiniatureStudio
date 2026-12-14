@@ -58,7 +58,9 @@ interface PromptCopy {
   references: Record<ReferenceUse, (label: string) => string>;
   person: (name: string, description: string) => string;
   identity: (people: string[]) => string;
-  faceFix: (who: string) => string;
+  /** `who`: the person and the numbers of their photos; `photos`: the line that describes them. */
+  faceFix: (who: string, photos: string) => string[];
+  photosOf: (label: string, name: string, description?: string) => string;
   title: (title: string) => string;
   titlePlaceholder: string;
   scene: (brief: string) => string;
@@ -119,8 +121,14 @@ const COPY: Record<Lang, PromptCopy> = {
     identity: (people) =>
       (people.length === 1 ? `La personne mise en avant est ${people[0]}. Cette personne doit` : `Les personnes mises en avant sont ${joinFr(people)}. Chacune doit`) +
       ' rester la même personne, immédiatement reconnaissable, avec les traits du visage de ses photos. Seule l’expression change quand la scène le demande : la forme du visage, les yeux, le nez, la bouche, le teint et les cheveux restent les siens.',
-    faceFix: (who) =>
-      `remplace le visage par celui ${who}, avec exactement les mêmes traits (forme du visage, yeux, nez, bouche, teint, cheveux). Garde l’expression, l’orientation de la tête, la lumière, les couleurs et le grain de l’image 1, pour que le visage s’intègre sans raccord.`,
+    faceFix: (who, photos) => [
+      'Complète l’image 1 : un visage y a été flouté. L’image 2 est la même image avec un calque magenta translucide qui indique seulement où se trouve la zone floutée : c’est un repère, pas un élément du visuel.',
+      `Dessine à cet endroit le visage ${ofName(who)}, net et détaillé, immédiatement reconnaissable : forme du visage, yeux, sourcils, nez, bouche, teint et cheveux viennent uniquement des photos.`,
+      'Reprends de la zone floutée ce que le flou laisse deviner : l’expression, l’orientation et la taille de la tête, et les accessoires comme des lunettes ou un chapeau. L’expression des photos ne compte pas.',
+      'Garde à l’identique tout ce qui est en dehors de la zone floutée, le cadrage et le format de l’image. Le visage doit avoir la même lumière, les mêmes couleurs et le même grain que le reste de l’image 1, sans raccord visible.',
+      `Images jointes :\n${photos}`,
+    ],
+    photosOf: (label, name, description) => `- ${label} : photos ${ofName(name)}${description ? ` (${description})` : ''}.`,
     title: (title) => `La miniature s’affichera à côté du titre de la vidéo : ${title}. Ce titre est un contexte, à ne pas écrire dans l’image : la miniature doit ajouter de la curiosité au titre plutôt que le répéter.`,
     titlePlaceholder: '[titre de la vidéo]',
     scene: (brief) => `Scène : ${brief}`,
@@ -198,8 +206,14 @@ const COPY: Record<Lang, PromptCopy> = {
     identity: (people) =>
       (people.length === 1 ? `The featured person is ${people[0]}. This person must` : `The featured people are ${joinEn(people)}. Each must`) +
       ' remain the same person, instantly recognisable, with the facial features of their photos. Only the expression changes when the scene asks for it: the face shape, eyes, nose, mouth, skin tone and hair stay their own.',
-    faceFix: (who) =>
-      `replace the face with the face of ${who}, with exactly the same features (face shape, eyes, nose, mouth, skin tone, hair). Keep the expression, head angle, lighting, colours and grain of image 1, so the face blends in with no seam.`,
+    faceFix: (who, photos) => [
+      'Complete image 1: a face in it has been blurred. Image 2 is the same image with a translucent magenta overlay that only shows where the blurred area is: it is a guide, not part of the visual.',
+      `Draw the face of ${who} there, sharp and detailed, instantly recognisable: face shape, eyes, eyebrows, nose, mouth, skin tone and hair come only from the photos.`,
+      'Take from the blurred area what the blur still suggests: the expression, the head’s angle and size, and accessories such as glasses or a hat. The expression in the photos does not matter.',
+      'Keep everything outside the blurred area, the framing and the image’s format exactly the same. The face must have the same lighting, colours and grain as the rest of image 1, with no visible seam.',
+      `Attached images:\n${photos}`,
+    ],
+    photosOf: (label, name, description) => `- ${label}: photos of ${name}${description ? ` (${description})` : ''}.`,
     title: (title) => `The thumbnail will appear next to the video title: ${title}. This title is context, not to be written in the image: the thumbnail should add curiosity to the title rather than repeat it.`,
     titlePlaceholder: '[video title]',
     scene: (brief) => `Scene: ${brief}`,
@@ -446,13 +460,17 @@ export function buildRemovePrompt(lang: Lang): string {
   return buildRegionEditPrompt(lang, COPY[lang].remove);
 }
 
+/** A person's photo. */
+export type PersonaRole = Extract<ImageRole, { kind: 'persona' }>;
+
 /**
- * « Corriger le visage »: the face in the painted area becomes the person's of the
- * photos, sent after the thumbnail and its marked copy (images 3 and on).
+ * « Corriger visage »: the person of the photos, drawn where the former face was blurred
+ * (`hideFace`). `photos`: theirs, sent after the close-up and its marked copy (images 3 and on).
  */
-export function buildFaceFixPrompt(lang: Lang, photos: ImageRole[]): string {
-  const [who = ''] = peopleWithImages(photos, 2);
-  return buildRegionEditPrompt(lang, COPY[lang].faceFix(lang === 'fr' ? ofName(who) : who), photos);
+export function buildFaceFixPrompt(lang: Lang, photos: PersonaRole[]): string {
+  const copy = COPY[lang];
+  const [who] = peopleWithImages(photos, 2);
+  return copy.faceFix(who, copy.photosOf(imageLabel(3, photos.length + 2), photos[0].name, photos[0].description)).join('\n\n');
 }
 
 /** `people`: the selected people, sent after the clean and the marked copies of the thumbnail. */

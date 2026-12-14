@@ -504,7 +504,8 @@ export const fr: Dict = {
   },
   face: {
     button: 'Corriger visage (avec IA)',
-    hint: 'Choisissez la personne : l’IA remplace le visage peint par le sien, d’après ses photos, en gardant l’expression et la lumière.',
+    hint: 'Peignez seulement le visage, sans le chapeau ni les cheveux, puis choisissez la personne : l’IA le redessine d’après ses photos, sous la même lumière. Les lunettes peuvent disparaître et l’expression changer un peu.',
+    noPhoto: 'Cochez au moins une photo de {name} dans la Bibliothèque de personnes.',
     needPerson: 'Sélectionnez d’abord une personne dans le panneau de gauche (Bibliothèque de personnes).',
     done: 'Visage {name}',
   },

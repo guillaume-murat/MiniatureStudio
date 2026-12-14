@@ -502,7 +502,8 @@ export const en = {
   },
   face: {
     button: 'Fix face (with AI)',
-    hint: 'Choose the person: the AI replaces the painted face with theirs, from their photos, keeping the expression and lighting.',
+    hint: 'Paint only the face, not the hat or hair, then choose the person: the AI redraws it from their photos, in the same light. Glasses may disappear and the expression change a little.',
+    noPhoto: 'Tick at least one photo of {name} in the People library.',
     needPerson: 'First select a person in the left panel (People library).',
     done: 'Face {name}',
   },
