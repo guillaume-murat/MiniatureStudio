@@ -7,7 +7,7 @@ const realFetch = globalThis.fetch;
 const PNG_B64 = 'iVBORw0KGgo=';
 const params: GenerationParams = {
   provider: 'vertex',
-  model: 'nano-banana-2',
+  model: 'nano-banana-pro',
   aspectRatio: '16:9',
   resolution: '2K',
   format: 'png',
@@ -32,7 +32,7 @@ describe('Vertex AI provider', () => {
 
     expect(blob.type).toBe('image/png');
     const [url, init] = api.mock.calls[0];
-    expect(url).toBe('/vertex/models/gemini-3.1-flash-image:generateContent');
+    expect(url).toBe('/vertex/models/gemini-3-pro-image:generateContent');
     expect(init.headers['x-goog-api-key']).toBeUndefined();
     expect(JSON.parse(init.body).generationConfig.imageConfig).toEqual({ aspectRatio: '16:9', imageSize: '2K' });
   });

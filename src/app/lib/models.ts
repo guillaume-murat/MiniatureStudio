@@ -24,9 +24,9 @@ export function modelAvailable(model: ModelId, provider: Provider): boolean {
 
 /** The model used until one is chosen, and when a provider doesn't serve the chosen one. */
 export const DEFAULT_MODEL: ModelId = 'nano-banana-3';
-export const IMAGE_MODELS: ModelId[] = [DEFAULT_MODEL, 'nano-banana-pro', 'nano-banana-2', 'nano-banana-2-lite', GPT_IMAGE, CUSTOM_MODEL];
+export const IMAGE_MODELS: ModelId[] = [DEFAULT_MODEL, 'nano-banana-pro', GPT_IMAGE, CUSTOM_MODEL];
 
-/** The model saved in the settings, or the default one when there is none or it is no longer offered. */
+/** The model saved in the settings, a project or a version, or the default one when there is none or it is no longer offered. */
 export function savedModel(saved: unknown): ModelId {
   return IMAGE_MODELS.find((m) => m === saved) ?? DEFAULT_MODEL;
 }
@@ -45,7 +45,7 @@ const NANO_BANANA_3_SIZES: Record<Resolution, { width: number; height: number }>
   '2K': { width: 2720, height: 1530 },
   '4K': { width: 5440, height: 3060 },
 };
-/** The earlier Nano Banana, and what GPT Image is asked for. */
+/** Nano Banana Pro, and what GPT Image is asked for. */
 const SIZES: Record<Resolution, { width: number; height: number }> = {
   '1K': { width: 1376, height: 768 },
   '2K': { width: 2752, height: 1536 },
@@ -64,11 +64,10 @@ export function gptSize(resolution: Resolution, ratio: OutputRatio): string {
 }
 
 /**
- * What can be chosen: Lite is 1K only; GPT Image stops at 2K (4K is past its 3840 px edge), and
+ * What can be chosen: GPT Image stops at 2K (4K is past its 3840 px edge), and
  * on OpenRouter, whose image route takes an aspect ratio only, OpenAI picks the size (none to choose).
  */
 export function resolutionsFor(model: ModelId, provider: Provider): Resolution[] {
-  if (model === 'nano-banana-2-lite') return ['1K'];
   if (isGptImage(model)) return provider === 'openrouter' ? [] : ['1K', '2K'];
   return ['1K', '2K', '4K'];
 }
@@ -82,13 +81,11 @@ export function resolvedResolution(model: ModelId, provider: Provider, chosen: R
 
 /**
  * Google's standard price per image, in dollars (Gemini API price list, checked in December 2026).
- * Indicative with the other providers. Lite only exists in 1K.
+ * Indicative with the other providers.
  */
-const NANO_BANANA_PRICES: Record<Exclude<ModelId, 'gpt-image-2.5-sunburst' | 'custom'>, Partial<Record<Resolution, number>>> = {
+const NANO_BANANA_PRICES: Record<Exclude<ModelId, 'gpt-image-2.5-sunburst' | 'custom'>, Record<Resolution, number>> = {
   'nano-banana-3': { '1K': 0.034, '2K': 0.05, '4K': 0.113 },
   'nano-banana-pro': { '1K': 0.134, '2K': 0.134, '4K': 0.24 },
-  'nano-banana-2': { '1K': 0.067, '2K': 0.101, '4K': 0.151 },
-  'nano-banana-2-lite': { '1K': 0.034 },
 };
 
 /**
@@ -111,8 +108,7 @@ export function imagePrice(model: ModelId, resolution: Resolution | null, lang: 
     const price = Math.round(GPT_PRICES_1536x1024[quality] * ((width * height) / GPT_REFERENCE_AREA) * 1000) / 1000;
     return `≈ ${dollars(price, lang)}`;
   }
-  const prices = NANO_BANANA_PRICES[model as keyof typeof NANO_BANANA_PRICES];
-  return dollars((resolution && prices[resolution]) ?? prices['1K']!, lang);
+  return dollars(NANO_BANANA_PRICES[model as keyof typeof NANO_BANANA_PRICES][resolution ?? '1K'], lang);
 }
 
 // ─── What a prompt goes to, named under its eye ─────────────
@@ -127,8 +123,6 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
 const IMAGE_MODEL_NAMES: Record<Exclude<ModelId, 'custom'>, string> = {
   'nano-banana-3': 'Nano Banana 3',
   'nano-banana-pro': 'Nano Banana Pro',
-  'nano-banana-2': 'Nano Banana 2',
-  'nano-banana-2-lite': 'Nano Banana 2 Lite',
   'gpt-image-2.5-sunburst': 'GPT Image 2.5 Sunburst',
 };
 
@@ -144,7 +138,7 @@ export function textModelId(provider: Provider): string {
   return TEXT_MODEL_IDS[provider];
 }
 
-/** « Nano Banana 2 · Google Gemini »: the image model and provider a call goes to. */
+/** « Nano Banana 3 · Google Gemini »: the image model and provider a call goes to. */
 export function modelNote(params: Pick<GenerationParams, 'model' | 'provider'> & Partial<Pick<GenerationParams, 'customModel' | 'quality'>>): string {
   const name = params.model === 'custom' ? params.customModel || '?' : IMAGE_MODEL_NAMES[params.model];
   return `${name} · ${PROVIDER_NAMES[params.provider]}`;

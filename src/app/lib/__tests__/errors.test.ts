@@ -40,7 +40,7 @@ describe('errorLog', () => {
     at: Date.UTC(2026, 10, 5, 20, 0, 0),
     step: 'prepare' as const,
     kind: 'region' as const,
-    params: { provider: 'gemini' as const, model: 'nano-banana-2' as const, aspectRatio: '16:9' as const, resolution: '2K' as const, format: 'png' as const, safety: 'default' as never },
+    params: { provider: 'gemini' as const, model: 'nano-banana-pro' as const, aspectRatio: '16:9' as const, resolution: '2K' as const, format: 'png' as const, safety: 'default' as never },
     images: [new Blob(['x'.repeat(2048)], { type: 'image/png' }), new Blob(['y'], { type: 'image/jpeg' })],
     promptLength: 812,
     elapsedMs: 4200,
@@ -54,7 +54,7 @@ describe('errorLog', () => {
     expect(log).toContain('prepare');
     expect(log).toContain('region');
     expect(log).toContain('gemini');
-    expect(log).toContain('nano-banana-2');
+    expect(log).toContain('nano-banana-pro');
     expect(log).toContain('2K');
     expect(log).toContain('2 images');
     expect(log).toContain('1. image/png, 2.0 KB');

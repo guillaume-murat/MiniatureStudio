@@ -1,7 +1,7 @@
 import type { Sketch } from './sketch';
 export type Provider = 'replicate' | 'gemini' | 'openrouter' | 'vertex';
 /** `custom`: a model id typed by hand in the advanced options (`GenerationParams.customModel`). */
-export type ModelId = 'nano-banana-3' | 'nano-banana-pro' | 'nano-banana-2' | 'nano-banana-2-lite' | 'gpt-image-2.5-sunburst' | 'custom';
+export type ModelId = 'nano-banana-3' | 'nano-banana-pro' | 'gpt-image-2.5-sunburst' | 'custom';
 /** GPT Image's quality level (it decides its price); Nano Banana has none. */
 export type ImageQuality = 'low' | 'medium' | 'high';
 /** The interface's language, which the prompts follow. */

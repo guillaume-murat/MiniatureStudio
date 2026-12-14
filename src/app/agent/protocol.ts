@@ -139,8 +139,8 @@ export const STUDIO_TOOLS: ToolDef[] = [
     name: 'set_output',
     description: 'Output settings for the next generations.',
     inputSchema: obj({
-      model: str('"nano-banana-3" (default, newest and cheapest), or an earlier one to compare: "nano-banana-pro", "nano-banana-2", "nano-banana-2-lite" (1K only).', {
-        enum: ['nano-banana-3', 'nano-banana-pro', 'nano-banana-2', 'nano-banana-2-lite'],
+      model: str('"nano-banana-3" (default, newest and cheapest), or "nano-banana-pro", the previous generation, when the user asks for it.', {
+        enum: ['nano-banana-3', 'nano-banana-pro'],
       }),
       aspectRatio: str('16:9 for YouTube thumbnails.', { enum: ['16:9', '9:16'] }),
       resolution: str('Output resolution.', { enum: ['1K', '2K', '4K'] }),

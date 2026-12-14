@@ -22,7 +22,7 @@ The tools come from the `miniature-studio` MCP server (`get_state`, `generate`, 
 Each image costs the user real API credits (more with `nano-banana-pro` and higher resolutions).
 
 - Explore with `count: 1` or `2`. Ask before `count: 4`, 4K, or more than ~6 generations in a row.
-- Keep the default model, `nano-banana-3`: the newest, and the cheapest at each resolution. The earlier ones (`set_output`) are there to compare, when the user asks.
+- Keep the default model, `nano-banana-3`: the newest, and the cheapest at each resolution. `nano-banana-pro` (`set_output`) is there when the user asks for it.
 - `rank_thumbnails` and `suggest_concepts` are cheap text/vision calls; use them freely.
 - Never loop "generate until it's good". After 2 rounds without progress, stop and ask the user.
 

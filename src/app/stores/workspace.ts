@@ -478,7 +478,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     return { ...params, ...patch, resolution: resolvedResolution(params.model, params.provider, asked) ?? asked };
   }
 
-  /** 2K is above 1920×1080 at every aspect ratio (Lite stays at 1K: the export then resizes). */
+  /** 2K is above 1920×1080 at every aspect ratio. */
   function upscaleParams(aspectRatio: GenerationParams['aspectRatio']): GenerationParams {
     return toolCallParams({ aspectRatio, resolution: '2K' });
   }

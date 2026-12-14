@@ -12,7 +12,6 @@ import { useUI } from '../../stores/ui';
 import type { ImageQuality, ModelId, PromptOptions, Provider, Resolution, ResolvedPromptOptions } from '../../lib/types';
 import { Input } from '../ui/input';
 
-const LITE: ModelId = 'nano-banana-2-lite';
 /** What a model id looks like at each provider (Nano Banana Pro's, as an example). */
 const CUSTOM_PLACEHOLDERS: Record<Provider, string> = {
   replicate: 'google/nano-banana-pro',
@@ -33,15 +32,13 @@ export function AdvancedOptions({ number }: { number: number }) {
   const keySetup = useUI((s) => s.keySetup);
   const options = promptOptions();
   const { model, lang, provider, quality, aspectRatio, customModels, set: setSettings, ...settings } = useSettings();
-  // What the model reaches: Lite 1K only, GPT Image up to 2K, and no choice with OpenRouter's GPT Image.
+  // What the model reaches: GPT Image up to 2K, and no choice with OpenRouter's GPT Image.
   const allowed = resolutionsFor(model, provider);
   const resolution = resolvedResolution(model, provider, settings.resolution);
   const gpt = isGptImage(model);
   const models: Array<[ModelId, string, string]> = [
     [DEFAULT_MODEL, t('brief.model3'), t('brief.model3Hint')],
     ['nano-banana-pro', t('brief.modelPro'), t('brief.modelProHint')],
-    ['nano-banana-2', t('brief.model2'), t('brief.model2Hint')],
-    [LITE, t('brief.modelLite'), t('brief.modelLiteHint')],
     [GPT_IMAGE, t('brief.modelGpt'), t('brief.modelGptHint')],
     [CUSTOM_MODEL, t('brief.modelCustom'), t('brief.modelCustomHint')],
   ];
@@ -110,7 +107,7 @@ export function AdvancedOptions({ number }: { number: number }) {
 
       <Field
         label={t('brief.resolution')}
-        hint={model === LITE ? t('brief.liteResolution') : gpt ? t(allowed.length ? 'brief.gptResolution' : 'brief.gptOpenRouterSize') : undefined}
+        hint={gpt ? t(allowed.length ? 'brief.gptResolution' : 'brief.gptOpenRouterSize') : undefined}
       >
         <ToggleGroup type="single" variant="outline" className="w-full" value={resolution ?? ''} onValueChange={(v) => v && setSettings({ resolution: v as Resolution })}>
           {RESOLUTIONS.map((r) => (

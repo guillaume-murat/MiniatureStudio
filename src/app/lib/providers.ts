@@ -15,8 +15,6 @@ const REPLICATE_IMAGE_MODELS: Partial<Record<ModelId, string>> = {
   'gpt-image-2.5-sunburst': 'openai/gpt-image-2.5-sunburst',
   'nano-banana-3': 'google/nano-banana-3',
   'nano-banana-pro': 'google/nano-banana-pro',
-  'nano-banana-2': 'google/nano-banana-2',
-  'nano-banana-2-lite': 'google/nano-banana-2-lite',
 };
 const REPLICATE_TEXT_MODEL = textModelId('replicate');
 
@@ -25,8 +23,6 @@ type NanoBanana = Exclude<ModelId, 'gpt-image-2.5-sunburst' | 'custom'>;
 const GEMINI_IMAGE_MODELS: Record<NanoBanana, string> = {
   'nano-banana-3': 'gemini-nano-banana-3',
   'nano-banana-pro': 'gemini-3-pro-image',
-  'nano-banana-2': 'gemini-3.1-flash-image',
-  'nano-banana-2-lite': 'gemini-3.1-flash-lite-image',
 };
 const GEMINI_TEXT_MODEL = textModelId('gemini');
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -39,8 +35,6 @@ export const VERTEX_GCLOUD = 'gcloud';
 const OPENROUTER_IMAGE_MODELS: Partial<Record<ModelId, string>> = {
   'nano-banana-3': 'google/gemini-nano-banana-3',
   'nano-banana-pro': 'google/gemini-3-pro-image',
-  'nano-banana-2': 'google/gemini-3.1-flash-image',
-  'nano-banana-2-lite': 'google/gemini-3.1-flash-lite-image',
 };
 const OPENROUTER_TEXT_MODEL = textModelId('openrouter');
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -198,9 +192,8 @@ async function replicateImage(req: ImageRequest, signal: AbortSignal): Promise<B
     image_input: req.images,
     aspect_ratio: params.aspectRatio,
     output_format: params.format,
+    resolution: params.resolution,
   };
-  // Lite is always 1K.
-  if (params.model !== 'nano-banana-2-lite') input.resolution = params.resolution;
   // Only Nano Banana Pro exposes a safety level.
   if (params.model === 'nano-banana-pro') input.safety_filter_level = params.safety;
 

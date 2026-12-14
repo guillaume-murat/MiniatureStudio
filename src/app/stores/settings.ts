@@ -114,7 +114,8 @@ function persistKeys(s: SettingsState): void {
 export const useSettings = create<SettingsState>((set, get) => ({
   ...load(),
   set: (patch) => {
-    set(patch);
+    // A project or a version may bring a model no longer offered.
+    set(patch.model ? { ...patch, model: savedModel(patch.model) } : patch);
     // A provider that doesn't serve the chosen model (GPT Image off Replicate and OpenRouter): back to the default one.
     if (!modelAvailable(get().model, get().provider)) set({ model: DEFAULT_MODEL });
     persistPrefs(get());
@@ -126,7 +127,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
   },
   params: () => {
     const { provider, model, aspectRatio, resolution, format, safety, quality, customModels } = get();
-    // Lite only exists in 1K, GPT Image stops at 2K (and OpenRouter picks its size: the setting is then unused).
+    // GPT Image stops at 2K (and OpenRouter picks its size: the setting is then unused).
     return {
       provider,
       model,
