@@ -43,10 +43,12 @@ const OPENROUTER_IMAGES_URL = 'https://openrouter.ai/api/v1/images';
 const OPENROUTER_GPT_IMAGE = 'openai/gpt-image-2.5-sunburst';
 
 /**
- * Hard ceiling for one call to a model, image or text: past it the call is stopped (and
- * cancelled at Replicate) and reported as too long. A call usually takes about 30 s.
+ * Hard ceilings for one call to a model: past them the call is stopped (and cancelled at
+ * Replicate) and reported as too long. An image usually takes 15 to 30 s, but Nano Banana 3
+ * once took 166 s at 1K.
  */
-export const CALL_TIMEOUT_MS = 60_000;
+const IMAGE_TIMEOUT_MS = 180_000;
+const TEXT_TIMEOUT_MS = 60_000;
 
 export class ProviderError extends Error {
   constructor(
@@ -474,7 +476,7 @@ async function openRouterText(req: TextRequest, signal: AbortSignal): Promise<st
 // ─── Public API ──────────────────────────────────────────
 
 export async function generateImage(req: ImageRequest): Promise<Blob> {
-  const signal = withTimeout(req.signal, CALL_TIMEOUT_MS);
+  const signal = withTimeout(req.signal, IMAGE_TIMEOUT_MS);
   switch (req.params.provider) {
     case 'gemini':
     case 'vertex':
@@ -487,7 +489,7 @@ export async function generateImage(req: ImageRequest): Promise<Blob> {
 }
 
 export async function generateText(req: TextRequest): Promise<string> {
-  const signal = withTimeout(req.signal, CALL_TIMEOUT_MS);
+  const signal = withTimeout(req.signal, TEXT_TIMEOUT_MS);
   switch (req.provider) {
     case 'gemini':
     case 'vertex':
