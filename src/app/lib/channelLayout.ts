@@ -55,8 +55,8 @@ export function channelLayout(): ChannelLayout {
   const infoX = avatar.x + avatar.w + 24;
   const info = {
     x: infoX,
-    nameY: banner.y + banner.h + 46,
-    metaY: banner.y + banner.h + 70,
+    nameY: banner.y + banner.h + 42,
+    metaY: banner.y + banner.h + 71,
     descY: banner.y + banner.h + 97,
     linksY: banner.y + banner.h + 124,
     buttonsY: banner.y + banner.h + 134,

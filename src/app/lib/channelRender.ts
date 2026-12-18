@@ -1,6 +1,6 @@
 import {
+  BadgeCheck,
   Bell,
-  Check,
   ChevronRight,
   Clapperboard,
   Clock,
@@ -23,6 +23,7 @@ import {
   ThumbsUp,
   Trophy,
   TvMinimalPlay,
+  UsersRound,
   Zap,
   type IconNode,
 } from 'lucide';
@@ -31,11 +32,10 @@ import roboto500 from '@fontsource/roboto/files/roboto-latin-500-normal.woff2?ur
 import roboto700 from '@fontsource/roboto/files/roboto-latin-700-normal.woff2?url';
 import { channelLayout, coverCrop, PAGE, SCALE, type Rect } from './channelLayout';
 import {
+  compactNumber,
   ellipsis,
   formatAge,
   formatDuration,
-  formatSubscribers,
-  formatVideoCount,
   formatViews,
   initials,
   videoStats,
@@ -78,6 +78,11 @@ interface ChannelPageInput {
 }
 
 const FONT = 'Roboto, "Helvetica Neue", Arial, sans-serif';
+
+/** The channel name, in YouTube's own font and settings (semi-bold, as condensed as it gets). */
+const NAME_FONT = `600 36px "YouTube Marquee", ${FONT}`;
+/** The same font file YouTube asks for: optical size 36, width 25, weight 600. */
+const NAME_FONT_CSS = 'https://fonts.googleapis.com/css2?family=YouTube+Marquee:opsz,wdth,wght@36,25,600';
 
 /** Interface strings of the mock-up, in its own language (not the studio's). */
 const LABELS: Record<MockLang, {
@@ -136,6 +141,12 @@ const ICONS = {
   explore: [Flame, Music2, Clapperboard, Radio, Gamepad2, Newspaper, Trophy],
 };
 
+/** The player frame beside the number of videos. */
+const VIDEO_ICON: IconNode = [
+  ['rect', { x: 2, y: 4, width: 20, height: 16, rx: 1.5 }],
+  ['path', { d: 'M10.5 9v6l4.5-3z' }],
+];
+
 function palette(theme: Channel['theme']) {
   return theme === 'dark'
     ? {
@@ -170,6 +181,34 @@ function loadPageFonts(): Promise<void> {
     );
   })();
   return fontsReady;
+}
+
+let nameFont: Promise<void> | null = null;
+
+/**
+ * YouTube Marquee is licensed for Google only, so it can't ship with the app:
+ * it comes from Google Fonts, as on YouTube. Offline, the name is in Roboto,
+ * and the next drawing tries again.
+ */
+async function loadNameFont(name: string): Promise<void> {
+  nameFont ??= (async () => {
+    const res = await fetch(NAME_FONT_CSS, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`Google Fonts: ${res.status}`);
+    for (const [block] of (await res.text()).matchAll(/@font-face\s*{[^}]*}/g)) {
+      const src = block.match(/url\(https:[^)]+\)/)?.[0];
+      const unicodeRange = block.match(/unicode-range:\s*([^;]+);/)?.[1];
+      if (src) document.fonts.add(new FontFace('YouTube Marquee', src, { weight: '600', unicodeRange }));
+    }
+  })();
+  try {
+    await nameFont;
+  } catch {
+    nameFont = null;
+    return;
+  }
+  // Only the files this name needs. A slow or failed one doesn't hold the page.
+  const files = document.fonts.load(NAME_FONT, name || ' ').catch(() => undefined);
+  await Promise.race([files, new Promise((done) => setTimeout(done, 5000))]);
 }
 
 // ─── Drawing primitives ──────────────────────────────────
@@ -377,27 +416,35 @@ function drawHeader(ctx: CanvasRenderingContext2D, p: Palette, channel: Channel,
   avatarCircle(ctx, layout.avatar, logo, channel);
 
   // Name + verified badge
-  font(ctx, 36, 700);
+  ctx.font = NAME_FONT;
   const name = ellipsis(channel.name || '—', info.maxWidth - 40, measure);
   text(ctx, name, info.x, info.nameY, p.fg);
   if (channel.verified) {
-    const bx = info.x + measure(name) + 10;
-    ctx.beginPath();
-    ctx.arc(bx + 9, info.nameY - 12, 9, 0, Math.PI * 2);
-    ctx.fillStyle = p.muted;
-    ctx.fill();
-    icon(ctx, Check, bx + 3, info.nameY - 18, 12, p.bg, 3.5);
+    const bx = info.x + measure(name) + 5;
+    const by = info.nameY - 25;
+    const [seal, check] = BadgeCheck;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.fillStyle = p.fg;
+    ctx.fill(new Path2D(String(seal[1].d)));
+    ctx.restore();
+    icon(ctx, [check], bx, by, 24, p.bg, 2.25);
   }
 
-  // @handle · subscribers · videos
-  const meta = [channel.handle, formatSubscribers(channel.subscribers, channel.lang), formatVideoCount(channel.videoCount, channel.lang)]
-    .filter(Boolean);
-  font(ctx, 14, 500);
-  const handleW = channel.handle ? measure(channel.handle) : 0;
-  if (channel.handle) text(ctx, channel.handle, info.x, info.metaY, p.fg);
+  // @handle, then subscribers and videos: an icon and the number
+  let mx = info.x;
+  if (channel.handle) {
+    font(ctx, 14, 500);
+    text(ctx, channel.handle, mx, info.metaY, p.fg);
+    mx += measure(channel.handle) + 8;
+  }
   font(ctx, 14, 400);
-  const rest = meta.slice(channel.handle ? 1 : 0).join(' • ');
-  text(ctx, `${channel.handle ? ' • ' : ''}${rest}`, info.x + handleW, info.metaY, p.muted);
+  for (const [node, count] of [[UsersRound, channel.subscribers], [VIDEO_ICON, channel.videoCount]] as const) {
+    const label = compactNumber(count, channel.lang);
+    icon(ctx, node, mx, info.metaY - 11, 12, p.fg, 2);
+    text(ctx, label, mx + 16, info.metaY, p.fg);
+    mx += 16 + measure(label) + 8;
+  }
 
   // Description, one line, "…plus"
   if (channel.description.trim()) {
@@ -496,8 +543,8 @@ async function bitmap(blob: Blob | undefined): Promise<ImageBitmap | null> {
 
 /** Renders the page on `target` (or a new canvas) at 2560×1440. */
 export async function renderChannelPage(input: ChannelPageInput, target?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
-  await loadPageFonts();
   const { channel } = input;
+  await Promise.all([loadPageFonts(), loadNameFont(channel.name)]);
   const [banner, logo, ...thumbs] = await Promise.all([
     bitmap(channel.banner),
     bitmap(channel.logo),

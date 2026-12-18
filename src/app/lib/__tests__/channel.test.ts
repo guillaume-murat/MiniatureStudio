@@ -5,8 +5,6 @@ import {
   ellipsis,
   formatAge,
   formatDuration,
-  formatSubscribers,
-  formatVideoCount,
   formatViews,
   initials,
   mulberry32,
@@ -72,16 +70,11 @@ describe('YouTube number formats', () => {
     expect(compactNumber(34_000_000, 'en')).toBe('34M');
   });
 
-  it('writes views, subscribers and video counts', () => {
+  it('writes view counts', () => {
     expect(formatViews(142_000, 'fr')).toBe(`142${NBSP}k vues`);
     expect(formatViews(2_400_000, 'fr')).toBe(`2,4${NBSP}M de vues`);
     expect(formatViews(1, 'fr')).toBe('1 vue');
     expect(formatViews(84_000, 'en')).toBe('84K views');
-    expect(formatSubscribers(847_000, 'fr')).toBe(`847${NBSP}k abonnés`);
-    expect(formatSubscribers(1_200_000, 'fr')).toBe(`1,2${NBSP}M d'abonnés`);
-    expect(formatSubscribers(847_000, 'en')).toBe('847K subscribers');
-    expect(formatVideoCount(1400, 'fr')).toBe(`1,4${NBSP}k vidéos`);
-    expect(formatVideoCount(1, 'en')).toBe('1 video');
   });
 
   it('writes upload ages in YouTube units', () => {

@@ -74,25 +74,11 @@ export function compactNumber(n: number, lang: MockLang): string {
 }
 
 /** French uses "de" after millions: "2,4 M de vues" but "142 k vues". */
-function countWith(n: number, lang: MockLang, one: string, many: string): string {
-  const compact = compactNumber(n, lang);
-  if (lang === 'fr') {
-    if (n < 2) return `${compact} ${one}`;
-    return n >= 1_000_000 ? `${compact} ${/^[aeiouéh]/i.test(many) ? "d'" : 'de '}${many}` : `${compact} ${many}`;
-  }
-  return `${compact} ${n === 1 ? one : many}`;
-}
-
 export function formatViews(n: number, lang: MockLang): string {
-  return lang === 'fr' ? countWith(n, lang, 'vue', 'vues') : countWith(n, lang, 'view', 'views');
-}
-
-export function formatSubscribers(n: number, lang: MockLang): string {
-  return lang === 'fr' ? countWith(n, lang, 'abonné', 'abonnés') : countWith(n, lang, 'subscriber', 'subscribers');
-}
-
-export function formatVideoCount(n: number, lang: MockLang): string {
-  return lang === 'fr' ? countWith(n, lang, 'vidéo', 'vidéos') : countWith(n, lang, 'video', 'videos');
+  const compact = compactNumber(n, lang);
+  if (lang === 'en') return `${compact} ${n === 1 ? 'view' : 'views'}`;
+  if (n < 2) return `${compact} vue`;
+  return n >= 1_000_000 ? `${compact} de vues` : `${compact} vues`;
 }
 
 /** "il y a 3 jours" / "3 days ago", in YouTube's units. */
