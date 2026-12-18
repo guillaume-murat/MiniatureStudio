@@ -80,6 +80,6 @@ _À éviter : barre de prompt, barre d'outils._
 
 **Aperçu du fil** (feed preview) : la miniature au milieu de vraies vidéos YouTube.
 
-**Aperçu de la chaîne** (channel preview) : les miniatures du projet sur une page de chaîne YouTube.
+**Aperçu de la chaîne** (channel preview) : les miniatures du projet mises en favori, six au plus, sur une page de chaîne YouTube.
 
 **Zones de sécurité** (safe zones) : les parties de l'image que YouTube recouvre, comme la durée en bas à droite.

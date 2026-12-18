@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  channelVideos,
   compactNumber,
   ellipsis,
-  fillSlots,
   formatAge,
   formatDuration,
   formatSubscribers,
@@ -144,14 +144,42 @@ describe('wrapText', () => {
   });
 });
 
-describe('fillSlots', () => {
-  const v = (id: string, thumbnail = id) => ({ id, thumbnail });
+describe('channelVideos', () => {
+  // a ─ a2 ─ a3, b, c ─ c2, d: only a2, b and c2 are starred
+  const items = [
+    { id: 'a', createdAt: 1 },
+    { id: 'a2', parentId: 'a', createdAt: 2, favorite: true },
+    { id: 'b', createdAt: 3, favorite: true },
+    { id: 'c', createdAt: 4, favorite: true },
+    { id: 'c2', parentId: 'c', createdAt: 5, favorite: true },
+    { id: 'd', createdAt: 6 },
+    { id: 'a3', parentId: 'a', createdAt: 7 },
+  ];
+  const shown = (...args: Parameters<typeof channelVideos>) => channelVideos(...args).map((v) => [v.slot, v.gen.id]);
 
-  it('keeps placed versions and fills the rest in order', () => {
-    expect(fillSlots([undefined, v('b2', 'b')], [v('a'), v('b3', 'b'), v('c')], 4)).toEqual(['a', 'b2', 'c', undefined]);
+  it('shows only the favourites, each with its latest starred version', () => {
+    expect(shown(items, [])).toEqual([[0, 'a2'], [1, 'c2'], [2, 'b']]);
+    expect(shown(items.map((g) => ({ ...g, favorite: false })), [])).toEqual([]);
   });
 
-  it('never shows the same thumbnail twice', () => {
-    expect(fillSlots([], [v('a1', 'a'), v('a2', 'a'), v('b')], 3)).toEqual(['a1', 'b', undefined]);
+  it('puts the selected thumbnail first, only if it is a favourite', () => {
+    expect(shown(items, [], 'b')).toEqual([[0, 'b'], [1, 'a2'], [2, 'c2']]);
+    expect(shown(items, [], 'd')).toEqual([[0, 'a2'], [1, 'c2'], [2, 'b']]);
+  });
+
+  it('keeps the placed ones in their slot, by any of their versions, and never twice', () => {
+    expect(shown(items, [{}, { id: 'a' }, { id: 'a3' }])).toEqual([[0, 'c2'], [1, 'a2'], [2, 'b']]);
+  });
+
+  it('shows six videos at most', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: `${i}`, createdAt: i, favorite: true }));
+    expect(channelVideos(many, [])).toHaveLength(6);
+  });
+
+  it('shows a typed title only with the thumbnail it was typed for', () => {
+    const titles = (slots: Parameters<typeof channelVideos>[1]) => channelVideos(items, slots).map((v) => v.title);
+    expect(titles([{ id: 'b', title: 'For b' }])).toEqual(['For b', undefined, undefined]);
+    // d is not a favourite: another thumbnail takes its slot, without its title.
+    expect(titles([{ id: 'd', title: 'For d' }, { title: 'For no one' }])).toEqual([undefined, undefined, undefined]);
   });
 });

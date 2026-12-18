@@ -12,18 +12,18 @@ import { useBlobUrl } from '../../hooks/use-blob-url';
 import { fit, useElementSize } from '../../hooks/use-element-size';
 import { useWorkspace } from '../../stores/workspace';
 import { useSettings } from '../../stores/settings';
-import { fillSlots, normaliseHandle, randomSeed, VIDEO_SLOTS } from '../../lib/channel';
+import { channelVideos, favouriteThumbnails, normaliseHandle, randomSeed, VIDEO_SLOTS } from '../../lib/channel';
 import { channelLayout, PAGE } from '../../lib/channelLayout';
 import { exportChannelPage, renderChannelPage, type Channel } from '../../lib/channelRender';
 import { downloadBlob, normaliseUpload } from '../../lib/images';
-import { rootOf, thumbnails } from '../../lib/versions';
+import { rootOf } from '../../lib/versions';
 import { useT } from '../../i18n';
 import type { BrandKit, ChannelPage, Generation } from '../../lib/types';
 import { cn } from '../../lib/utils';
 
 const NO_PAGE: ChannelPage = { slots: [], dark: false, seed: 1 };
 
-/** The page as drawn: channel details from the brand kit, the six videos filled from the project. */
+/** The page as drawn: channel details from the brand kit, up to six videos from the project's favourites. */
 function useChannelPage() {
   const t = useT();
   const lang = useSettings((s) => s.lang);
@@ -31,22 +31,10 @@ function useChannelPage() {
   const page = projects.find((p) => p.id === projectId)?.channelPage ?? NO_PAGE;
 
   return useMemo(() => {
-    const byId = new Map(generations.map((g) => [g.id, g]));
-    const thumbnailOf = (id: string) => rootOf(generations, id)?.id ?? id;
-    const placed = Array.from({ length: VIDEO_SLOTS }, (_, i) => {
-      const id = page.slots[i]?.id;
-      return id && byId.has(id) ? { id, thumbnail: thumbnailOf(id) } : undefined;
-    });
-    // The image being worked on goes first, then the project's other thumbnails.
-    const candidates = [
-      ...(selectedId && byId.has(selectedId) ? [{ id: selectedId, thumbnail: thumbnailOf(selectedId) }] : []),
-      ...thumbnails(generations).map((th) => ({ id: th.latest.id, thumbnail: th.root.id })),
-    ];
-    const ids = fillSlots(placed, candidates);
-    const videos = ids.map((id, i) => {
-      const gen = id ? byId.get(id) : undefined;
-      const auto = gen?.videoTitle || (id === selectedId ? brief.videoTitle : '') || '';
-      return { gen, title: page.slots[i]?.title ?? auto, autoTitle: auto, placed: !!placed[i] };
+    const selectedRoot = selectedId ? rootOf(generations, selectedId)?.id : undefined;
+    const videos = channelVideos(generations, page.slots, selectedId).map((v) => {
+      const autoTitle = v.gen.videoTitle || (v.root.id === selectedRoot ? brief.videoTitle : '') || '';
+      return { ...v, title: v.title ?? autoTitle, autoTitle };
     });
     const name = brand.channelName.trim() || t('channel.defaultName');
     const channel: Channel = {
@@ -129,25 +117,32 @@ function PickTile({ gen, active, onClick }: { gen: Generation; active: boolean; 
 }
 
 /** One video of the page: which thumbnail it shows, and its title. */
-function SlotDialog({ index, onClose }: { index: number | null; onClose: () => void }) {
+function SlotDialog({ slot, onClose }: { slot: number | null; onClose: () => void }) {
   const t = useT();
   const { videos, page } = useChannelPage();
   const generations = useWorkspace((s) => s.generations);
   const updateChannelPage = useWorkspace((s) => s.updateChannelPage);
-  const video = index === null ? undefined : videos[index];
-  const setSlot = (patch: { id?: string; title?: string }) => {
-    if (index === null) return;
-    const slots = Array.from({ length: VIDEO_SLOTS }, (_, i) => page.slots[i] ?? {});
-    slots[index] = { ...slots[index], ...patch };
-    updateChannelPage({ slots });
+  const index = videos.findIndex((v) => v.slot === slot);
+  const video = videos[index];
+  // A title goes with its thumbnail: both are always set together, and a thumbnail has one place.
+  const setSlot = (value: ChannelPage['slots'][number]) => {
+    if (slot === null) return;
+    const root = value.id;
+    updateChannelPage({
+      slots: Array.from({ length: VIDEO_SLOTS }, (_, i) => {
+        if (i === slot) return value;
+        const other = page.slots[i];
+        return other?.id && rootOf(generations, other.id)?.id !== root ? other : {};
+      }),
+    });
   };
-  const options = thumbnails(generations);
+  const options = favouriteThumbnails(generations);
 
   return (
-    <Dialog open={index !== null} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!video} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('channel.video', { n: (index ?? 0) + 1 })}</DialogTitle>
+          <DialogTitle>{t('channel.video', { n: Math.max(index, 0) + 1 })}</DialogTitle>
           <DialogDescription>{t('channel.videoHint')}</DialogDescription>
         </DialogHeader>
         {video && (
@@ -155,23 +150,35 @@ function SlotDialog({ index, onClose }: { index: number | null; onClose: () => v
             <Field label={t('channel.title')} htmlFor="slot-title">
               <Input
                 id="slot-title"
-                key={index}
+                key={`${slot}:${video.root.id}`}
                 defaultValue={video.title}
                 placeholder={video.autoTitle || t('channel.titlePlaceholder')}
-                onBlur={(e) => setSlot({ title: e.target.value.trim() ? e.target.value : undefined })}
+                onBlur={(e) => {
+                  if (e.target.value !== video.title) setSlot({ id: video.root.id, title: e.target.value.trim() ? e.target.value : undefined });
+                }}
               />
             </Field>
             <Field label={t('channel.thumbnail')}>
-              {options.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('channel.noThumbnails')}</p>
-              ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  {options.map((th) => (
-                    <PickTile key={th.root.id} gen={th.latest} active={video.gen?.id === th.latest.id && video.placed} onClick={() => setSlot({ id: th.latest.id })} />
-                  ))}
-                </div>
-              )}
-              <Button variant="ghost" size="sm" className="mt-1" disabled={!video.placed} onClick={() => setSlot({ id: undefined })}>
+              <div className="grid grid-cols-3 gap-2">
+                {options.map((f) => (
+                  <PickTile
+                    key={f.root.id}
+                    gen={f.gen}
+                    active={video.root.id === f.root.id && video.placed}
+                    onClick={() => (video.root.id !== f.root.id || !video.placed) && setSlot({ id: f.root.id })}
+                  />
+                ))}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-1"
+                disabled={!video.placed}
+                onClick={() => {
+                  setSlot({});
+                  onClose();
+                }}
+              >
                 {t('channel.auto')}
               </Button>
             </Field>
@@ -183,7 +190,7 @@ function SlotDialog({ index, onClose }: { index: number | null; onClose: () => v
 }
 
 /**
- * The project's thumbnails on a YouTube channel page (Videos tab), the way a
+ * The project's favourite thumbnails on a YouTube channel page (Videos tab), the way a
  * client would see their channel: same render as the 2560×1440 export.
  */
 export function ChannelPreview() {
@@ -203,7 +210,7 @@ export function ChannelPreview() {
     if (projectId && !hasPage) updateChannelPage({ seed: randomSeed() });
   }, [projectId, hasPage, updateChannelPage]);
 
-  const thumbs = videos.map((v) => v.gen?.blob);
+  const thumbs = videos.map((v) => v.gen.blob);
   useEffect(() => {
     if (!canvas.current) return;
     const target = canvas.current;
@@ -220,8 +227,9 @@ export function ChannelPreview() {
       stale = true;
       clearTimeout(timer);
     };
+    // `thumbs` changes only with `channel`: both come from the same memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channel, mounted, ...thumbs]);
+  }, [channel, mounted]);
 
   function pickBanner() {
     const input = document.createElement('input');
@@ -240,7 +248,8 @@ export function ChannelPreview() {
     const x = ((e.clientX - r.left) / r.width) * PAGE.width;
     const y = ((e.clientY - r.top) / r.height) * PAGE.height;
     const index = channelLayout().cards.findIndex((c) => x >= c.thumb.x && x <= c.thumb.x + c.thumb.w && y >= c.thumb.y && y <= c.title.y + c.title.h + 24);
-    if (index >= 0) setSlot(index);
+    const video = videos[index];
+    if (video) setSlot(video.slot);
   }
 
   return (
@@ -301,10 +310,10 @@ export function ChannelPreview() {
           />
         )}
         <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 text-xs text-background">
-          {t('channel.hint')}
+          {t(videos.length ? 'channel.hint' : 'channel.noFavourites')}
         </p>
       </div>
-      <SlotDialog index={slot} onClose={() => setSlot(null)} />
+      <SlotDialog slot={slot} onClose={() => setSlot(null)} />
     </div>
   );
 }

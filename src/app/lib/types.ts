@@ -91,7 +91,7 @@ export type ProjectOutput = Pick<GenerationParams, 'model' | 'aspectRatio' | 're
 
 /** The channel page preview of a project: what its six videos show. */
 export interface ChannelPage {
-  /** Per video: the version placed there (else filled from the project) and its title (else the video title). */
+  /** Per video: the thumbnail placed there (one of its versions; else filled from the favourites) and the title typed for it (else the video title). */
   slots: Array<{ id?: string; title?: string }>;
   dark: boolean;
   /** Seed of the random views, durations and upload ages. */

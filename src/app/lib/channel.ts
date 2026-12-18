@@ -1,3 +1,6 @@
+import { rootOf, thumbnails } from './versions';
+import type { ChannelPage, Generation } from './types';
+
 /** Language of the mock-up's interface strings (the studio's language). */
 export type MockLang = 'fr' | 'en';
 
@@ -172,19 +175,46 @@ export function ellipsis(text: string, maxWidth: number, measure: (s: string) =>
   return `${chars.join('').trimEnd()}…`;
 }
 
-/** A version that can go in a video slot; `thumbnail` groups the versions of one image. */
-interface SlotCandidate {
-  id: string;
-  thumbnail: string;
+/** A video of the channel page: the favourite it shows, and the title typed for it (else its own). */
+export interface ChannelVideo<T> {
+  /** Its place in `ChannelPage.slots`. */
+  slot: number;
+  /** The original of its thumbnail: what a slot keeps. */
+  root: T;
+  gen: T;
+  title?: string;
+  /** Put there by the user, not filled automatically. */
+  placed: boolean;
+}
+
+type Version = Pick<Generation, 'id' | 'parentId' | 'createdAt' | 'favorite'>;
+
+/** The project's favourite thumbnails, most recently worked on first, each with its latest starred version. */
+export function favouriteThumbnails<T extends Version>(items: T[]): Array<{ root: T; gen: T }> {
+  return thumbnails(items).flatMap(({ root, versions }) => {
+    const starred = versions.filter((g) => g.favorite);
+    return starred.length ? [{ root, gen: starred.reduce((a, b) => (b.createdAt > a.createdAt ? b : a)) }] : [];
+  });
 }
 
 /**
- * The version shown in each video: the ones the user placed stay, the empty
- * slots take the candidates in order (the selected thumbnail first), never
- * showing the same thumbnail twice.
+ * The videos of the channel page: only favourites, each once. The ones the user
+ * placed keep their slot, the others fill the rest, the selected thumbnail
+ * first; an empty slot gives no video. A typed title only shows with the
+ * thumbnail it was typed for.
  */
-export function fillSlots(placed: Array<SlotCandidate | undefined>, candidates: SlotCandidate[], count = VIDEO_SLOTS): Array<string | undefined> {
-  const used = new Set(placed.filter((p): p is SlotCandidate => !!p).map((p) => p.thumbnail));
-  const queue = candidates.filter((c) => !used.has(c.thumbnail) && (used.add(c.thumbnail), true));
-  return Array.from({ length: count }, (_, i) => placed[i]?.id ?? queue.shift()?.id);
+export function channelVideos<T extends Version>(items: T[], slots: ChannelPage['slots'], selectedId?: string | null): Array<ChannelVideo<T>> {
+  const favourites = favouriteThumbnails(items);
+  const of = (id?: string | null) => {
+    const root = id ? rootOf(items, id)?.id : undefined;
+    return favourites.find((f) => f.root.id === root);
+  };
+  const used = new Set<string>();
+  const take = (f?: { root: T; gen: T }) => (f && !used.has(f.root.id) ? (used.add(f.root.id), f) : undefined);
+  const placed = Array.from({ length: VIDEO_SLOTS }, (_, i) => take(of(slots[i]?.id)));
+  const rest = [of(selectedId), ...favourites].flatMap((f) => take(f) ?? []);
+  return placed.flatMap((here, slot) => {
+    const shown = here ?? rest.shift();
+    return shown ? [{ slot, ...shown, title: here && slots[slot]?.title, placed: !!here }] : [];
+  });
 }
