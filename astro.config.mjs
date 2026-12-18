@@ -31,8 +31,9 @@ export default defineConfig({
         // Generated images (Replicate CDN), YouTube thumbnails, blobs/data for local images
         "img-src 'self' data: blob: https://replicate.delivery https://*.replicate.delivery https://i.ytimg.com https://img.youtube.com",
         // Gemini and OpenRouter are called directly; Replicate goes through our function; images are downloaded from Replicate's CDN.
+        // Google Fonts: the CSS of a chosen font, and the files of YouTube's own (lib/youtubeFont.ts).
         // ws://127.0.0.1: the local MCP server (mcp/) that lets an AI agent drive the studio.
-        "connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://openrouter.ai https://replicate.delivery https://*.replicate.delivery https://www.youtube.com https://i.ytimg.com https://img.youtube.com https://fonts.googleapis.com ws://127.0.0.1:*",
+        "connect-src 'self' data: blob: https://generativelanguage.googleapis.com https://openrouter.ai https://replicate.delivery https://*.replicate.delivery https://www.youtube.com https://i.ytimg.com https://img.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com ws://127.0.0.1:*",
         // Brand kit: the chosen Google Font is loaded for the preview and the specimen.
         "font-src 'self' https://fonts.gstatic.com",
         "worker-src 'self'",

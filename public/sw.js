@@ -6,7 +6,7 @@
  * - /assets/* (content-hashed): cache first.
  * - Everything else (APIs, functions, cross-origin): untouched.
  */
-const VERSION = 'v2-5';
+const VERSION = 'v2-6';
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const SHELL = ['./app/', './manifest.webmanifest', './favicon.png'];
@@ -19,7 +19,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.endsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => /^(pages|assets)-/.test(k) && !k.endsWith(VERSION)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

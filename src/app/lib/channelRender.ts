@@ -41,6 +41,7 @@ import {
   videoStats,
   wrapText,
 } from './channel';
+import { loadYouTubeFont, YOUTUBE_FONT } from './youtubeFont';
 import type { MockLang } from './channel';
 
 /**
@@ -79,10 +80,8 @@ interface ChannelPageInput {
 
 const FONT = 'Roboto, "Helvetica Neue", Arial, sans-serif';
 
-/** The channel name, in YouTube's own font and settings (semi-bold, as condensed as it gets). */
-const NAME_FONT = `600 36px "YouTube Marquee", ${FONT}`;
-/** The same font file YouTube asks for: optical size 36, width 25, weight 600. */
-const NAME_FONT_CSS = 'https://fonts.googleapis.com/css2?family=YouTube+Marquee:opsz,wdth,wght@36,25,600';
+/** The channel name, in YouTube's own font (Roboto until it could be fetched once). */
+const NAME_FONT = `600 36px "${YOUTUBE_FONT}", ${FONT}`;
 
 /** Interface strings of the mock-up, in its own language (not the studio's). */
 const LABELS: Record<MockLang, {
@@ -181,34 +180,6 @@ function loadPageFonts(): Promise<void> {
     );
   })();
   return fontsReady;
-}
-
-let nameFont: Promise<void> | null = null;
-
-/**
- * YouTube Marquee is licensed for Google only, so it can't ship with the app:
- * it comes from Google Fonts, as on YouTube. Offline, the name is in Roboto,
- * and the next drawing tries again.
- */
-async function loadNameFont(name: string): Promise<void> {
-  nameFont ??= (async () => {
-    const res = await fetch(NAME_FONT_CSS, { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) throw new Error(`Google Fonts: ${res.status}`);
-    for (const [block] of (await res.text()).matchAll(/@font-face\s*{[^}]*}/g)) {
-      const src = block.match(/url\(https:[^)]+\)/)?.[0];
-      const unicodeRange = block.match(/unicode-range:\s*([^;]+);/)?.[1];
-      if (src) document.fonts.add(new FontFace('YouTube Marquee', src, { weight: '600', unicodeRange }));
-    }
-  })();
-  try {
-    await nameFont;
-  } catch {
-    nameFont = null;
-    return;
-  }
-  // Only the files this name needs. A slow or failed one doesn't hold the page.
-  const files = document.fonts.load(NAME_FONT, name || ' ').catch(() => undefined);
-  await Promise.race([files, new Promise((done) => setTimeout(done, 5000))]);
 }
 
 // ─── Drawing primitives ──────────────────────────────────
@@ -544,7 +515,7 @@ async function bitmap(blob: Blob | undefined): Promise<ImageBitmap | null> {
 /** Renders the page on `target` (or a new canvas) at 2560×1440. */
 export async function renderChannelPage(input: ChannelPageInput, target?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
   const { channel } = input;
-  await Promise.all([loadPageFonts(), loadNameFont(channel.name)]);
+  await Promise.all([loadPageFonts(), loadYouTubeFont()]);
   const [banner, logo, ...thumbs] = await Promise.all([
     bitmap(channel.banner),
     bitmap(channel.logo),
